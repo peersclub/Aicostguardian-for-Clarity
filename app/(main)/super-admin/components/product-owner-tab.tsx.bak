@@ -1,0 +1,833 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Card, Statistic, Row, Col, Table, Progress, Tag, Alert, Spin, Tabs, Timeline } from 'antd';
+import {
+  LineChartOutlined,
+  RiseOutlined,
+  FallOutlined,
+  UserOutlined,
+  ThunderboltOutlined,
+  TeamOutlined,
+  RocketOutlined,
+  WarningOutlined,
+  CheckCircleOutlined,
+  TrophyOutlined,
+  FundProjectionScreenOutlined
+} from '@ant-design/icons';
+
+const { TabPane } = Tabs;
+
+interface ProductMetrics {
+  activeUsers: {
+    dau: { count: number; change: number; trend: string };
+    wau: { count: number; percentage: number };
+    mau: { count: number; trend: string };
+  };
+  activation: {
+    newUsers: number;
+    activatedUsers: number;
+    activationRate: number;
+    avgTimeToActivation: number;
+    benchmark: { target: number; status: string };
+  };
+  retention: {
+    day1: { cohortSize: number; retained: number; rate: number };
+    day7: { cohortSize: number; retained: number; rate: number };
+    day30: { cohortSize: number; retained: number; rate: number };
+  };
+  stickiness: {
+    dau: number;
+    mau: number;
+    ratio: number;
+    status: string;
+  };
+  growth: {
+    totalUsers: number;
+    newUsersThisMonth: number;
+    newUsersLastMonth: number;
+    growthRate: number;
+    trend: string;
+    byTier: Array<{ tier: string; count: number }>;
+  };
+}
+
+interface FeatureAdoption {
+  providers: Array<{
+    provider: string;
+    usersWithKey: number;
+    usersActuallyUsing: number;
+    setupRate: number;
+    activationRate: number;
+    totalCalls: number;
+    totalCost: number;
+  }>;
+  features: {
+    totalUsers: number;
+    activeUsers: number;
+    features: Array<{
+      name: string;
+      description: string;
+      users: number;
+      adoptionRate: number;
+      category: string;
+      status: string;
+    }>;
+  };
+  funnel: Array<{
+    stage: string;
+    users: number;
+    percentage: number;
+    dropoff: number;
+    conversionFromPrevious: number;
+  }>;
+}
+
+interface UserJourney {
+  timeToValue: {
+    cohortSize: number;
+    avgTimeToApiKey: number;
+    avgTimeToFirstCall: number;
+    avgTimeToEngagement: number;
+    distribution: {
+      immediate: number;
+      sameDay: number;
+      within3Days: number;
+      within7Days: number;
+      moreThan7Days: number;
+      never: number;
+      percentages: {
+        immediate: number;
+        sameDay: number;
+        within3Days: number;
+        within7Days: number;
+        moreThan7Days: number;
+        never: number;
+      };
+    };
+  };
+  onboarding: {
+    totalCohort: number;
+    steps: Array<{
+      step: number;
+      name: string;
+      users: number;
+      percentage: number;
+      dropoff: number;
+    }>;
+    completionRate: number;
+  };
+  dropoffs: Array<{
+    dropoffPoint: string;
+    users: number;
+    percentage: number;
+    severity: string;
+    recommendation: string;
+  }>;
+  milestones: Array<{
+    milestone: string;
+    users: number;
+    percentage: number;
+  }>;
+}
+
+export default function ProductOwnerTab() {
+  const [loading, setLoading] = useState(true);
+  const [metricsData, setMetricsData] = useState<ProductMetrics | null>(null);
+  const [adoptionData, setAdoptionData] = useState<FeatureAdoption | null>(null);
+  const [journeyData, setJourneyData] = useState<UserJourney | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [period, setPeriod] = useState('30');
+
+  useEffect(() => {
+    fetchData();
+  }, [period]);
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const [metricsRes, adoptionRes, journeyRes] = await Promise.all([
+        fetch('/api/product-owner/metrics'),
+        fetch(`/api/product-owner/feature-adoption?period=${period}`),
+        fetch(`/api/product-owner/user-journey?period=${period}`)
+      ]);
+
+      if (!metricsRes.ok || !adoptionRes.ok || !journeyRes.ok) {
+        throw new Error('Failed to fetch product owner data');
+      }
+
+      const [metrics, adoption, journey] = await Promise.all([
+        metricsRes.json(),
+        adoptionRes.json(),
+        journeyRes.json()
+      ]);
+
+      setMetricsData(metrics.metrics);
+      setAdoptionData(adoption.adoption);
+      setJourneyData(journey.journey);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getTrendIcon = (trend: string) => {
+    switch (trend) {
+      case 'up':
+      case 'growing':
+      case 'improving':
+        return <RiseOutlined style={{ color: '#52c41a' }} />;
+      case 'down':
+      case 'declining':
+        return <FallOutlined style={{ color: '#ff4d4f' }} />;
+      default:
+        return <LineChartOutlined style={{ color: '#1890ff' }} />;
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'excellent':
+      case 'good':
+      case 'high':
+        return 'success';
+      case 'fair':
+      case 'medium':
+        return 'warning';
+      case 'poor':
+      case 'low':
+      case 'critical':
+        return 'error';
+      default:
+        return 'default';
+    }
+  };
+
+  const getSeverityColor = (severity: string) => {
+    switch (severity) {
+      case 'critical':
+        return 'red';
+      case 'high':
+        return 'orange';
+      case 'medium':
+        return 'gold';
+      default:
+        return 'blue';
+    }
+  };
+
+  if (loading) {
+    return (
+      <div style={{ textAlign: 'center', padding: '100px 0' }}>
+        <Spin size="large" tip="Loading product metrics..." />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert
+        message="Error Loading Product Metrics"
+        description={error}
+        type="error"
+        showIcon
+      />
+    );
+  }
+
+  if (!metricsData || !adoptionData || !journeyData) {
+    return (
+      <Alert
+        message="No Data Available"
+        description="Product metrics data is not available"
+        type="info"
+        showIcon
+      />
+    );
+  }
+
+  return (
+    <div style={{ padding: '24px' }}>
+      <div style={{ marginBottom: 24 }}>
+        <h2 style={{ marginBottom: 8 }}>
+          <TrophyOutlined /> Product Owner Dashboard
+        </h2>
+        <p style={{ color: '#666', marginBottom: 16 }}>
+          Complete visibility into AI Cost Guardian's product health, feature adoption, and user journeys
+        </p>
+
+        <Alert
+          message="Data-Driven Product Management"
+          description="Use these metrics to make informed decisions about features, pricing, marketing, and product strategy."
+          type="info"
+          showIcon
+          icon={<FundProjectionScreenOutlined />}
+          style={{ marginBottom: 24 }}
+        />
+      </div>
+
+      <Tabs defaultActiveKey="overview" size="large">
+        {/* Overview Tab */}
+        <TabPane
+          tab={
+            <span>
+              <LineChartOutlined /> Overview
+            </span>
+          }
+          key="overview"
+        >
+          {/* Key Metrics Row */}
+          <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+            <Col xs={24} sm={12} lg={6}>
+              <Card>
+                <Statistic
+                  title="Monthly Active Users"
+                  value={metricsData.activeUsers.mau.count}
+                  prefix={<UserOutlined />}
+                  suffix={getTrendIcon(metricsData.activeUsers.mau.trend)}
+                />
+                <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                  Total MAU
+                </div>
+              </Card>
+            </Col>
+            <Col xs={24} sm={12} lg={6}>
+              <Card>
+                <Statistic
+                  title="Daily Active Users"
+                  value={metricsData.activeUsers.dau.count}
+                  prefix={<UserOutlined />}
+                  valueStyle={{
+                    color: metricsData.activeUsers.dau.trend === 'up' ? '#3f8600' :
+                           metricsData.activeUsers.dau.trend === 'down' ? '#cf1322' : '#1890ff'
+                  }}
+                />
+                <div style={{ marginTop: 8, fontSize: 12 }}>
+                  {metricsData.activeUsers.dau.change > 0 ? '+' : ''}
+                  {metricsData.activeUsers.dau.change.toFixed(1)}% vs yesterday
+                </div>
+              </Card>
+            </Col>
+            <Col xs={24} sm={12} lg={6}>
+              <Card>
+                <Statistic
+                  title="Activation Rate"
+                  value={metricsData.activation.activationRate}
+                  suffix="%"
+                  prefix={<ThunderboltOutlined />}
+                  valueStyle={{
+                    color: metricsData.activation.benchmark.status === 'good' ? '#3f8600' : '#cf1322'
+                  }}
+                />
+                <div style={{ marginTop: 8, fontSize: 12, color: '#666' }}>
+                  Target: {metricsData.activation.benchmark.target}%
+                </div>
+              </Card>
+            </Col>
+            <Col xs={24} sm={12} lg={6}>
+              <Card>
+                <Statistic
+                  title="Stickiness Ratio"
+                  value={metricsData.stickiness.ratio}
+                  suffix="%"
+                  prefix={<LineChartOutlined />}
+                  valueStyle={{
+                    color: metricsData.stickiness.status === 'excellent' ? '#3f8600' :
+                           metricsData.stickiness.status === 'good' ? '#1890ff' : '#cf1322'
+                  }}
+                />
+                <div style={{ marginTop: 8, fontSize: 12 }}>
+                  <Tag color={getStatusColor(metricsData.stickiness.status)}>
+                    {metricsData.stickiness.status.toUpperCase()}
+                  </Tag>
+                </div>
+              </Card>
+            </Col>
+          </Row>
+
+          {/* Growth & Retention */}
+          <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+            <Col xs={24} lg={12}>
+              <Card title={<><RocketOutlined /> Growth Metrics</>}>
+                <Row gutter={16}>
+                  <Col span={12}>
+                    <Statistic
+                      title="Total Users"
+                      value={metricsData.growth.totalUsers}
+                      prefix={<TeamOutlined />}
+                    />
+                  </Col>
+                  <Col span={12}>
+                    <Statistic
+                      title="Growth Rate (MoM)"
+                      value={metricsData.growth.growthRate}
+                      suffix="%"
+                      prefix={getTrendIcon(metricsData.growth.trend)}
+                      valueStyle={{
+                        color: metricsData.growth.growthRate > 0 ? '#3f8600' : '#cf1322'
+                      }}
+                    />
+                  </Col>
+                </Row>
+                <div style={{ marginTop: 16 }}>
+                  <div style={{ marginBottom: 8 }}>
+                    <strong>New Users This Month:</strong> {metricsData.growth.newUsersThisMonth}
+                  </div>
+                  <div>
+                    <strong>New Users Last Month:</strong> {metricsData.growth.newUsersLastMonth}
+                  </div>
+                </div>
+              </Card>
+            </Col>
+
+            <Col xs={24} lg={12}>
+              <Card title="Retention Rates">
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between' }}>
+                    <span>Day 1 Retention</span>
+                    <span style={{ fontWeight: 'bold' }}>{metricsData.retention.day1.rate.toFixed(1)}%</span>
+                  </div>
+                  <Progress
+                    percent={metricsData.retention.day1.rate}
+                    status={metricsData.retention.day1.rate >= 60 ? 'success' : 'exception'}
+                    showInfo={false}
+                  />
+                  <div style={{ fontSize: 12, color: '#666', marginTop: 4 }}>
+                    {metricsData.retention.day1.retained} of {metricsData.retention.day1.cohortSize} users
+                  </div>
+                </div>
+
+                <div style={{ marginBottom: 16 }}>
+                  <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between' }}>
+                    <span>Day 7 Retention</span>
+                    <span style={{ fontWeight: 'bold' }}>{metricsData.retention.day7.rate.toFixed(1)}%</span>
+                  </div>
+                  <Progress
+                    percent={metricsData.retention.day7.rate}
+                    status={metricsData.retention.day7.rate >= 30 ? 'success' : 'exception'}
+                    showInfo={false}
+                  />
+                  <div style={{ fontSize: 12, color: '#666', marginTop: 4 }}>
+                    {metricsData.retention.day7.retained} of {metricsData.retention.day7.cohortSize} users
+                  </div>
+                </div>
+
+                <div>
+                  <div style={{ marginBottom: 8, display: 'flex', justifyContent: 'space-between' }}>
+                    <span>Day 30 Retention</span>
+                    <span style={{ fontWeight: 'bold' }}>{metricsData.retention.day30.rate.toFixed(1)}%</span>
+                  </div>
+                  <Progress
+                    percent={metricsData.retention.day30.rate}
+                    status={metricsData.retention.day30.rate >= 15 ? 'success' : 'exception'}
+                    showInfo={false}
+                  />
+                  <div style={{ fontSize: 12, color: '#666', marginTop: 4 }}>
+                    {metricsData.retention.day30.retained} of {metricsData.retention.day30.cohortSize} users
+                  </div>
+                </div>
+              </Card>
+            </Col>
+          </Row>
+
+          {/* Activation Metrics */}
+          <Row gutter={[16, 16]}>
+            <Col xs={24}>
+              <Card title={<><ThunderboltOutlined /> Activation & Time to Value</>}>
+                <Row gutter={16}>
+                  <Col xs={24} md={8}>
+                    <Statistic
+                      title="New Users (30d)"
+                      value={metricsData.activation.newUsers}
+                    />
+                  </Col>
+                  <Col xs={24} md={8}>
+                    <Statistic
+                      title="Activated Users"
+                      value={metricsData.activation.activatedUsers}
+                      suffix={`/ ${metricsData.activation.newUsers}`}
+                    />
+                  </Col>
+                  <Col xs={24} md={8}>
+                    <Statistic
+                      title="Avg Time to Activation"
+                      value={metricsData.activation.avgTimeToActivation}
+                      suffix="days"
+                    />
+                  </Col>
+                </Row>
+                <div style={{ marginTop: 16 }}>
+                  <Tag color={getStatusColor(metricsData.activation.benchmark.status)} style={{ fontSize: 14, padding: '4px 12px' }}>
+                    {metricsData.activation.benchmark.status === 'good' ? 'Above Target' : 'Below Target'} -
+                    Current: {metricsData.activation.activationRate.toFixed(1)}% |
+                    Target: {metricsData.activation.benchmark.target}%
+                  </Tag>
+                </div>
+              </Card>
+            </Col>
+          </Row>
+        </TabPane>
+
+        {/* Feature Adoption Tab */}
+        <TabPane
+          tab={
+            <span>
+              <RocketOutlined /> Feature Adoption
+            </span>
+          }
+          key="features"
+        >
+          {/* Provider Adoption */}
+          <Card title="Provider Adoption" style={{ marginBottom: 24 }}>
+            <Table
+              dataSource={adoptionData.providers}
+              pagination={false}
+              rowKey="provider"
+              columns={[
+                {
+                  title: 'Provider',
+                  dataIndex: 'provider',
+                  key: 'provider',
+                  render: (text) => <strong>{text}</strong>
+                },
+                {
+                  title: 'Users with Key',
+                  dataIndex: 'usersWithKey',
+                  key: 'usersWithKey'
+                },
+                {
+                  title: 'Actually Using',
+                  dataIndex: 'usersActuallyUsing',
+                  key: 'usersActuallyUsing',
+                  render: (value) => <Tag color="blue">{value}</Tag>
+                },
+                {
+                  title: 'Setup Rate',
+                  dataIndex: 'setupRate',
+                  key: 'setupRate',
+                  render: (value) => `${value.toFixed(1)}%`
+                },
+                {
+                  title: 'Activation Rate',
+                  dataIndex: 'activationRate',
+                  key: 'activationRate',
+                  render: (value) => (
+                    <Progress
+                      percent={value}
+                      size="small"
+                      status={value >= 70 ? 'success' : value >= 40 ? 'normal' : 'exception'}
+                    />
+                  )
+                },
+                {
+                  title: 'Total Calls',
+                  dataIndex: 'totalCalls',
+                  key: 'totalCalls',
+                  render: (value) => value.toLocaleString()
+                },
+                {
+                  title: 'Total Cost',
+                  dataIndex: 'totalCost',
+                  key: 'totalCost',
+                  render: (value) => `$${value.toFixed(2)}`
+                }
+              ]}
+            />
+          </Card>
+
+          {/* Feature Usage */}
+          <Card title="Feature Usage" style={{ marginBottom: 24 }}>
+            <Table
+              dataSource={adoptionData.features.features}
+              pagination={false}
+              rowKey="name"
+              columns={[
+                {
+                  title: 'Feature',
+                  dataIndex: 'name',
+                  key: 'name',
+                  render: (text, record) => (
+                    <div>
+                      <strong>{text}</strong>
+                      <div style={{ fontSize: 12, color: '#666' }}>{record.description}</div>
+                    </div>
+                  )
+                },
+                {
+                  title: 'Category',
+                  dataIndex: 'category',
+                  key: 'category',
+                  render: (text) => <Tag>{text}</Tag>
+                },
+                {
+                  title: 'Users',
+                  dataIndex: 'users',
+                  key: 'users',
+                  render: (value) => value.toLocaleString()
+                },
+                {
+                  title: 'Adoption Rate',
+                  dataIndex: 'adoptionRate',
+                  key: 'adoptionRate',
+                  render: (value, record) => (
+                    <div>
+                      <Progress
+                        percent={value}
+                        size="small"
+                        status={record.status === 'high' ? 'success' : record.status === 'medium' ? 'normal' : 'exception'}
+                      />
+                      <div style={{ fontSize: 12, marginTop: 4 }}>
+                        <Tag color={getStatusColor(record.status)}>
+                          {record.status.toUpperCase()}
+                        </Tag>
+                      </div>
+                    </div>
+                  )
+                }
+              ]}
+            />
+          </Card>
+
+          {/* Adoption Funnel */}
+          <Card title="Adoption Funnel">
+            <Table
+              dataSource={adoptionData.funnel}
+              pagination={false}
+              rowKey="stage"
+              columns={[
+                {
+                  title: 'Stage',
+                  dataIndex: 'stage',
+                  key: 'stage',
+                  render: (text) => <strong>{text}</strong>
+                },
+                {
+                  title: 'Users',
+                  dataIndex: 'users',
+                  key: 'users',
+                  render: (value) => value.toLocaleString()
+                },
+                {
+                  title: 'Percentage of Total',
+                  dataIndex: 'percentage',
+                  key: 'percentage',
+                  render: (value) => (
+                    <div>
+                      <Progress percent={value} size="small" />
+                    </div>
+                  )
+                },
+                {
+                  title: 'Conversion from Previous',
+                  dataIndex: 'conversionFromPrevious',
+                  key: 'conversionFromPrevious',
+                  render: (value) => `${value.toFixed(1)}%`
+                },
+                {
+                  title: 'Dropoff',
+                  dataIndex: 'dropoff',
+                  key: 'dropoff',
+                  render: (value) => value > 0 ? <Tag color="red">-{value}</Tag> : <Tag color="green">-</Tag>
+                }
+              ]}
+            />
+          </Card>
+        </TabPane>
+
+        {/* User Journey Tab */}
+        <TabPane
+          tab={
+            <span>
+              <TeamOutlined /> User Journey
+            </span>
+          }
+          key="journey"
+        >
+          {/* Time to Value */}
+          <Card title="Time to Value" style={{ marginBottom: 24 }}>
+            <Row gutter={16} style={{ marginBottom: 24 }}>
+              <Col xs={24} md={8}>
+                <Statistic
+                  title="Avg Time to API Key"
+                  value={journeyData.timeToValue.avgTimeToApiKey}
+                  suffix="hours"
+                />
+              </Col>
+              <Col xs={24} md={8}>
+                <Statistic
+                  title="Avg Time to First Call"
+                  value={journeyData.timeToValue.avgTimeToFirstCall}
+                  suffix="hours"
+                />
+              </Col>
+              <Col xs={24} md={8}>
+                <Statistic
+                  title="Avg Time to Engagement (10 calls)"
+                  value={journeyData.timeToValue.avgTimeToEngagement}
+                  suffix="days"
+                />
+              </Col>
+            </Row>
+
+            <div>
+              <h4>Time to First Call Distribution</h4>
+              <div style={{ marginTop: 16 }}>
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Immediate (&lt;5 min)</span>
+                    <span>{journeyData.timeToValue.distribution.percentages.immediate.toFixed(1)}%</span>
+                  </div>
+                  <Progress percent={journeyData.timeToValue.distribution.percentages.immediate} showInfo={false} status="success" />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Same Day</span>
+                    <span>{journeyData.timeToValue.distribution.percentages.sameDay.toFixed(1)}%</span>
+                  </div>
+                  <Progress percent={journeyData.timeToValue.distribution.percentages.sameDay} showInfo={false} />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Within 3 Days</span>
+                    <span>{journeyData.timeToValue.distribution.percentages.within3Days.toFixed(1)}%</span>
+                  </div>
+                  <Progress percent={journeyData.timeToValue.distribution.percentages.within3Days} showInfo={false} status="normal" />
+                </div>
+                <div style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span>Within 7 Days</span>
+                    <span>{journeyData.timeToValue.distribution.percentages.within7Days.toFixed(1)}%</span>
+                  </div>
+                  <Progress percent={journeyData.timeToValue.distribution.percentages.within7Days} showInfo={false} status="exception" />
+                </div>
+                <div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span><WarningOutlined /> Never Activated</span>
+                    <span>{journeyData.timeToValue.distribution.percentages.never.toFixed(1)}%</span>
+                  </div>
+                  <Progress percent={journeyData.timeToValue.distribution.percentages.never} showInfo={false} status="exception" strokeColor="#ff4d4f" />
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Onboarding Flow */}
+          <Card title="Onboarding Flow" style={{ marginBottom: 24 }}>
+            <div style={{ marginBottom: 16 }}>
+              <Statistic
+                title="Onboarding Completion Rate"
+                value={journeyData.onboarding.completionRate}
+                suffix="%"
+                prefix={<CheckCircleOutlined />}
+              />
+            </div>
+            <Timeline mode="left">
+              {journeyData.onboarding.steps.map((step, index) => (
+                <Timeline.Item
+                  key={step.step}
+                  color={step.percentage >= 70 ? 'green' : step.percentage >= 40 ? 'blue' : 'red'}
+                  label={`Step ${step.step}`}
+                >
+                  <div>
+                    <strong>{step.name}</strong>
+                    <div style={{ marginTop: 8 }}>
+                      <Progress
+                        percent={step.percentage}
+                        status={step.percentage >= 70 ? 'success' : step.percentage >= 40 ? 'normal' : 'exception'}
+                      />
+                      <div style={{ fontSize: 12, color: '#666', marginTop: 4 }}>
+                        {step.users.toLocaleString()} users ({step.percentage.toFixed(1)}%)
+                        {step.dropoff > 0 && <Tag color="red" style={{ marginLeft: 8 }}>-{step.dropoff} dropoff</Tag>}
+                      </div>
+                    </div>
+                  </div>
+                </Timeline.Item>
+              ))}
+            </Timeline>
+          </Card>
+
+          {/* Drop-off Points */}
+          <Card title={<><WarningOutlined /> Critical Drop-off Points</>} style={{ marginBottom: 24 }}>
+            <Table
+              dataSource={journeyData.dropoffs}
+              pagination={false}
+              rowKey="dropoffPoint"
+              columns={[
+                {
+                  title: 'Drop-off Point',
+                  dataIndex: 'dropoffPoint',
+                  key: 'dropoffPoint',
+                  render: (text) => <strong>{text}</strong>
+                },
+                {
+                  title: 'Severity',
+                  dataIndex: 'severity',
+                  key: 'severity',
+                  render: (value) => <Tag color={getSeverityColor(value)}>{value.toUpperCase()}</Tag>
+                },
+                {
+                  title: 'Users Affected',
+                  dataIndex: 'users',
+                  key: 'users',
+                  render: (value) => value.toLocaleString()
+                },
+                {
+                  title: 'Percentage',
+                  dataIndex: 'percentage',
+                  key: 'percentage',
+                  render: (value) => `${value.toFixed(1)}%`
+                },
+                {
+                  title: 'Recommendation',
+                  dataIndex: 'recommendation',
+                  key: 'recommendation',
+                  render: (text) => <div style={{ fontSize: 12, color: '#666' }}>{text}</div>
+                }
+              ]}
+            />
+          </Card>
+
+          {/* Activation Milestones */}
+          <Card title="Activation Milestones">
+            <Table
+              dataSource={journeyData.milestones}
+              pagination={false}
+              rowKey="milestone"
+              columns={[
+                {
+                  title: 'Milestone',
+                  dataIndex: 'milestone',
+                  key: 'milestone',
+                  render: (text) => <strong>{text}</strong>
+                },
+                {
+                  title: 'Users',
+                  dataIndex: 'users',
+                  key: 'users',
+                  render: (value) => value.toLocaleString()
+                },
+                {
+                  title: 'Achievement Rate',
+                  dataIndex: 'percentage',
+                  key: 'percentage',
+                  render: (value) => (
+                    <div>
+                      <Progress
+                        percent={value}
+                        size="small"
+                        status={value >= 60 ? 'success' : value >= 30 ? 'normal' : 'exception'}
+                      />
+                    </div>
+                  )
+                }
+              ]}
+            />
+          </Card>
+        </TabPane>
+      </Tabs>
+    </div>
+  );
+}

@@ -1,0 +1,2659 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String                   @id @default(cuid())
+  email                   String                   @unique
+  name                    String?
+  image                   String?
+  company                 String?
+  role                    UserRole                 @default(USER)
+  emailVerified           DateTime?
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  organizationId          String?
+  primaryOrganizationId   String?                  // Default org for multi-org users
+  acceptedAt              DateTime?
+  invitedAt               DateTime?
+  invitedBy               String?
+  isSuperAdmin            Boolean                  @default(false)
+  jobTitle                String?
+  lastActiveAt            DateTime?
+  departmentId            String?
+  isDoNotDisturb          Boolean                  @default(false)
+  statusEmoji             String?
+  statusExpiresAt         DateTime?
+  statusText              String?
+  aiAttachments           AIAttachment[]           @relation("UploadedAIAttachments")
+  codeReviews             AICodeReview[]
+  contextMemories         AIContextMemory[]
+  aiMessages              AIMessage[]              @relation("AIMessageAuthor")
+  aiThreads               AIThread[]
+  accounts                Account[]
+  alerts                  Alert[]
+  alertRules              AlertRule[]
+  apiKeys                 ApiKey[]
+  attachments             Attachment[]
+  auditLogs               AuditLog[]
+  budgets                 Budget[]
+  channelMemberships      ChannelMember[]          @relation("ChannelMemberships")
+  codeChanges             CodeChange[]
+  codeCommits             CodeCommit[]
+  conversations           Conversation[]
+  costPredictions         CostPrediction[]
+  managedDepartments      Department[]             @relation("DepartmentManager")
+  dmThreadsAsParticipant1 DirectMessageThread[]    @relation("DMParticipant1")
+  dmThreadsAsParticipant2 DirectMessageThread[]    @relation("DMParticipant2")
+  exportRequests          ExportRequest[]
+  githubConnections       GitHubConnection[]
+  createdHuddles          Huddle[]                 @relation("CreatedHuddles")
+  huddleParticipations    HuddleParticipant[]      @relation("HuddleParticipants")
+  imageUploads            ImageUpload[]
+  createdIntegrations     Integration[]            @relation("CreatedIntegrations")
+  installedIntegrations   IntegrationInstall[]
+  messages                Message[]
+  messageDeliveries       MessageDeliveryStatus[]  @relation("MessageDeliveries")
+  drafts                  MessageDraft[]
+  messageFeedbacks        MessageFeedbackRecord[]
+  messageReactions        MessageReaction[]        @relation("MessageReactions")
+  messageReceipts         MessageReceipt[]
+  createdChannels         MessagingChannel[]       @relation("ChannelCreator")
+  receivedMessages        MessagingMessage[]       @relation("ReceivedMessages")
+  sentMessages            MessagingMessage[]       @relation("SentMessages")
+  modelOverrides          ModelOverride[]
+  modelPerformance        ModelPerformance[]
+  notifications           Notification[]
+  notificationPreferences NotificationPreferences?
+  notificationRules       NotificationRule[]
+  oauthCodes              OAuthCode[]
+  adminOverrides          OrganizationSettings[]   @relation("AdminOverrides")
+  promptPreferences       PromptPreference?
+  promptTemplates         PromptTemplate[]
+  replyReactions          ReplyReaction[]          @relation("ReplyReactions")
+  savedMessages           SavedMessage[]
+  sessions                Session[]
+  assignedDebt            TechnicalDebt[]
+  threads                 Thread[]
+  invitedCollaborators    ThreadCollaborator[]     @relation("InvitedCollaborators")
+  threadCollaborations    ThreadCollaborator[]
+  editedThreadContexts    ThreadContext[]          @relation("ThreadContextEditor")
+  threadParticipants      ThreadParticipant[]
+  threadPresences         ThreadPresence[]
+  threadReplies           ThreadReply[]            @relation("ThreadReplies")
+  sections                ThreadSection[]
+  usage                   Usage[]
+  usageLimit              UsageLimit?
+  usageLogs               UsageLog[]
+  reports                 Report[]
+  department              Department?              @relation("DepartmentUsers", fields: [departmentId], references: [id])
+  organization            Organization?            @relation(fields: [organizationId], references: [id])
+  primaryOrganization     Organization?            @relation("PrimaryOrganization", fields: [primaryOrganizationId], references: [id])
+  organizationMemberships OrganizationMember[]
+  preferences             UserPreferences?
+  userSettings            UserSettings?
+  starredThreads          UserStarredThread[]
+  voiceSessions           VoiceSession[]
+  roles                   Role[]                   @relation("UserRoles")
+  aiMessageReactions      AIMessageReaction[]      @relation("AIMessageReactions")
+}
+
+model PromptTemplate {
+  id         String    @id @default(cuid())
+  category   String    @default("General")
+  tags       String[]
+  isPublic   Boolean   @default(false)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  content    String
+  isFavorite Boolean   @default(false)
+  lastUsedAt DateTime?
+  title      String
+  userId     String
+  user       User      @relation(fields: [userId], references: [id])
+
+  @@index([userId, category])
+  @@index([userId, isFavorite])
+}
+
+model Organization {
+  id                     String                 @id @default(cuid())
+  name                   String
+  domain                 String                 @unique
+  subscription           SubscriptionTier       @default(FREE)
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+  monthlySpend           Float                  @default(0)
+  spendLimit             Float?
+  address                String?
+  allowedProviders       String[]               @default([])
+  billingCycle           String                 @default("monthly")
+  billingEmail           String?
+  city                   String?
+  contactEmail           String?
+  contactPhone           String?
+  country                String?
+  description            String?
+  industry               String?
+  isActive               Boolean                @default(true)
+  logo                   String?
+  maxApiKeys             Int?
+  maxUsers               Int?
+  nextBillingDate        DateTime?
+  postalCode             String?
+  primaryColor           String?
+  requireMFA             Boolean                @default(false)
+  size                   String?
+  state                  String?
+  website                String?
+  alertThreshold         Float?                 @default(80)
+  allowInvites           Boolean                @default(true)
+  apiRateLimit           Int?                   @default(1000)
+  defaultRole            String                 @default("viewer")
+  invoiceFrequency       String?                @default("monthly")
+  maxMembers             Int?                   @default(10)
+  paymentMethod          String?                @default("card")
+  requireApproval        Boolean                @default(true)
+  spendingLimit          Float?
+  contextMemories        AIContextMemory[]
+  aiThreads              AIThread[]
+  activeAlerts           ActiveAlert[]
+  alertRules             AlertRule[]
+  apiKeys                ApiKey[]
+  auditLogs              AuditLog[]
+  backups                Backup[]
+  budgets                Budget[]
+  costPredictions        CostPrediction[]
+  departments            Department[]
+  directMessageThreads   DirectMessageThread[]
+  exportRequests         ExportRequest[]
+  integrationConfigs     IntegrationConfig[]
+  installedIntegrations  IntegrationInstall[]
+  invitations            Invitation[]
+  memberLimits           MemberLimit[]
+  messagingChannels      MessagingChannel[]
+  notifications          Notification[]
+  notificationRules      NotificationRule[]
+  optimizationConfig     OptimizationConfig?
+  optimizationStrategies OptimizationStrategy[]
+  settings               OrganizationSettings?
+  permissions            Permission[]
+  retentionPolicy        RetentionPolicy?
+  roles                  Role[]
+  subscriptionChanges    SubscriptionChange[]
+  threads                Thread[]
+  usageLimit             UsageLimit?
+  usageLogs              UsageLog[]
+  users                  User[]
+  members                OrganizationMember[]
+  primaryUsers           User[]                   @relation("PrimaryOrganization")
+  featureAccess          FeatureAccess[]
+  reports                Report[]
+}
+
+model Report {
+  id             String       @id @default(cuid())
+  name           String
+  type           String       // 'usage' | 'cost' | 'audit' | 'executive' | 'department'
+  format         String       // 'pdf' | 'csv' | 'xlsx'
+  dateRangeStart DateTime
+  dateRangeEnd   DateTime
+  filterBy       Json?        // { userId?, departmentId?, provider?, model? }
+  fileUrl        String?      // Stored file path after generation
+  status         String       @default("pending") // pending, processing, completed, failed
+  fileSize       Int?         // File size in bytes
+  createdAt      DateTime     @default(now())
+  completedAt    DateTime?
+  userId         String
+  organizationId String
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([userId, createdAt])
+  @@index([status])
+}
+// Join table for multi-organization membership
+// Allows users to belong to multiple organizations with per-org roles
+model OrganizationMember {
+  id             String       @id @default(cuid())
+  userId         String
+  organizationId String
+  role           UserRole     @default(USER)
+  joinedAt       DateTime     @default(now())
+  invitedBy      String?
+  isActive       Boolean      @default(true)
+  
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+  @@index([organizationId, isActive])
+}
+
+model Department {
+  id             String       @id @default(cuid())
+  name           String
+  description    String?
+  slug           String       @unique
+  color          String?
+  icon           String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  isActive       Boolean      @default(true)
+  monthlyBudget  Float?
+  spendingLimit  Float?
+  managerId      String?
+  organizationId String
+  budgets        Budget[]     @relation("DepartmentBudgets")
+  manager        User?        @relation("DepartmentManager", fields: [managerId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  usageLogs      UsageLog[]   @relation("DepartmentUsage")
+  users          User[]       @relation("DepartmentUsers")
+  roles          Role[]       @relation("DepartmentRoles")
+  invitations    Invitation[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+}
+
+model UserPreferences {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  theme                 String   @default("dark")
+  language              String   @default("en")
+  timezone              String   @default("UTC")
+  dateFormat            String?  @default("MM/DD/YYYY")
+  currency              String?  @default("USD")
+  emailNotifications    Boolean  @default(true)
+  pushNotifications     Boolean  @default(false)
+  smsNotifications      Boolean  @default(false)
+  notificationFrequency String?  @default("realtime")
+  digestTime            String?  @default("09:00")
+  twoFactorEnabled      Boolean  @default(false)
+  sessionTimeout        Int?     @default(30)
+  ipWhitelist           String[] @default([])
+  defaultModel          String   @default("gpt-4o-mini")
+  autoOptimize          Boolean  @default(true)
+  streamResponses       Boolean  @default(true)
+  saveHistory           Boolean  @default(true)
+  contextWindow         Int?     @default(8000)
+  temperature           Float?   @default(0.7)
+  maxTokens             Int?     @default(4000)
+  debugMode             Boolean  @default(false)
+  telemetry             Boolean  @default(true)
+  betaFeatures          Boolean  @default(false)
+  customEndpoint        String?
+  webhookUrl            String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ApiKey {
+  id             String       @id @default(cuid())
+  provider       String
+  encryptedKey   String
+  lastUsed       DateTime?
+  lastTested     DateTime?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  userId         String
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  user           User         @relation(fields: [userId], references: [id])
+
+  @@unique([userId, provider])
+  @@index([organizationId, provider, isActive])
+  @@index([lastUsed])
+}
+
+model UsageLog {
+  id                   String       @id @default(cuid())
+  provider             String
+  model                String
+  promptTokens         Int
+  completionTokens     Int
+  totalTokens          Int
+  cost                 Float
+  timestamp            DateTime     @default(now())
+  metadata             Json?
+  userId               String
+  organizationId       String
+  departmentId         String?
+  carbonIntensity      Float?       @default(385)
+  co2EmissionsGrams    Float?       @default(0)
+  co2SavedGrams        Float?       @default(0)
+  dataCenter           String?
+  energyConsumptionKwh Float?       @default(0)
+  renewableEnergy      Float?       @default(0)
+  chatMessage          ChatMessage?
+  department           Department?  @relation("DepartmentUsage", fields: [departmentId], references: [id])
+  organization         Organization @relation(fields: [organizationId], references: [id])
+  user                 User         @relation(fields: [userId], references: [id])
+
+  @@index([userId, timestamp])
+  @@index([organizationId, timestamp])
+  @@index([provider, model, timestamp])
+  @@index([userId, co2EmissionsGrams])
+  @@index([organizationId, co2EmissionsGrams])
+}
+
+model Usage {
+  id           String   @id @default(cuid())
+  provider     String
+  model        String
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  totalTokens  Int      @default(0)
+  cost         Float    @default(0)
+  requestId    String?
+  timestamp    DateTime @default(now())
+  metadata     Json     @default("{}")
+  userId       String
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, timestamp])
+  @@index([provider, timestamp])
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  type        String
+  provider    String
+  threshold   Float    @default(0)
+  message     String
+  metadata    Json     @default("{}")
+  isActive    Boolean  @default(true)
+  triggeredAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Invitation {
+  id             String       @id @default(cuid())
+  email          String
+  role           UserRole     @default(USER)
+  organizationId String
+  invitedBy      String
+  token          String       @unique
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+  departmentId   String?
+  department     Department?  @relation(fields: [departmentId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([email])
+  @@index([token])
+  @@index([organizationId])
+}
+
+model MemberLimit {
+  id                String       @id @default(cuid())
+  organizationId    String
+  userId            String
+  dailyTokenLimit   Int?
+  monthlyTokenLimit Int?
+  dailyCostLimit    Float?
+  monthlyCostLimit  Float?
+  allowedProviders  String[]
+  allowedModels     String[]
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  organization      Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, userId])
+  @@index([userId])
+}
+
+model NotificationRule {
+  id              String                @id @default(cuid())
+  userId          String
+  organizationId  String
+  name            String
+  description     String?
+  type            NotificationType
+  enabled         Boolean               @default(true)
+  conditions      Json
+  threshold       Float?
+  comparisonOp    String?
+  timeWindow      Int?
+  schedule        String?
+  timezone        String                @default("UTC")
+  cooldownMinutes Int                   @default(60)
+  maxPerDay       Int                   @default(10)
+  lastTriggeredAt DateTime?
+  triggerCount    Int                   @default(0)
+  priority        NotificationPriority  @default(MEDIUM)
+  tags            String[]
+  metadata        Json?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  notifications   Notification[]
+  channels        NotificationChannel[]
+  organization    Organization          @relation(fields: [organizationId], references: [id])
+  user            User                  @relation(fields: [userId], references: [id])
+
+  @@index([userId, enabled])
+  @@index([organizationId, type])
+}
+
+model NotificationChannel {
+  id             String           @id @default(cuid())
+  ruleId         String
+  type           ChannelType
+  destination    String
+  config         Json?
+  enabled        Boolean          @default(true)
+  includeDetails Boolean          @default(true)
+  format         String           @default("html")
+  rule           NotificationRule @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@unique([ruleId, type, destination])
+}
+
+model Notification {
+  id             String               @id @default(cuid())
+  ruleId         String?
+  userId         String
+  organizationId String
+  type           NotificationType
+  priority       NotificationPriority
+  title          String
+  message        String
+  data           Json?
+  status         NotificationStatus   @default(PENDING)
+  channels       Json
+  attempts       Int                  @default(0)
+  lastAttemptAt  DateTime?
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  acknowledgedAt DateTime?
+  error          String?
+  errorDetails   Json?
+  groupId        String?
+  parentId       String?
+  createdAt      DateTime             @default(now())
+  expiresAt      DateTime?
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  rule           NotificationRule?    @relation(fields: [ruleId], references: [id])
+  user           User                 @relation(fields: [userId], references: [id])
+
+  @@index([userId, status, createdAt])
+  @@index([organizationId, type, createdAt])
+  @@index([groupId])
+  @@index([userId, readAt])
+}
+
+model NotificationPreferences {
+  id                   String      @id @default(cuid())
+  userId               String      @unique
+  emailEnabled         Boolean     @default(true)
+  smsEnabled           Boolean     @default(false)
+  pushEnabled          Boolean     @default(true)
+  inAppEnabled         Boolean     @default(true)
+  slackEnabled         Boolean     @default(false)
+  teamsEnabled         Boolean     @default(false)
+  quietHoursEnabled    Boolean     @default(false)
+  quietHoursStart      String?
+  quietHoursEnd        String?
+  timezone             String      @default("UTC")
+  weekendQuiet         Boolean     @default(false)
+  batchEmails          Boolean     @default(false)
+  batchFrequency       String      @default("daily")
+  nextBatchAt          DateTime?
+  emailDigest          Boolean     @default(true)
+  slackDM              Boolean     @default(false)
+  preferredChannel     ChannelType @default(EMAIL)
+  costAlerts           Boolean     @default(true)
+  usageAlerts          Boolean     @default(true)
+  systemAlerts         Boolean     @default(true)
+  teamAlerts           Boolean     @default(true)
+  reports              Boolean     @default(true)
+  recommendations      Boolean     @default(true)
+  autoEscalate         Boolean     @default(false)
+  escalateAfterMinutes Int         @default(30)
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+  user                 User        @relation(fields: [userId], references: [id])
+}
+
+model NotificationTemplate {
+  id           String           @id @default(cuid())
+  name         String           @unique
+  type         NotificationType
+  channel      ChannelType
+  subject      String?
+  bodyTemplate String
+  bodyHtml     String?
+  variables    Json
+  locale       String           @default("en")
+  brand        Json?
+  isDefault    Boolean          @default(false)
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  @@unique([type, channel, locale, isDefault])
+  @@index([type, channel])
+}
+
+model NotificationLog {
+  id             String      @id @default(cuid())
+  notificationId String
+  channel        ChannelType
+  status         String
+  destination    String
+  attemptNumber  Int
+  requestData    Json?
+  responseData   Json?
+  error          String?
+  latencyMs      Int?
+  timestamp      DateTime    @default(now())
+
+  @@index([notificationId])
+  @@index([timestamp])
+}
+
+model Budget {
+  id             String        @id @default(cuid())
+  organizationId String?
+  name           String
+  amount         Float
+  spent          Float         @default(0)
+  period         BudgetPeriod
+  startDate      DateTime
+  endDate        DateTime?
+  isActive       Boolean       @default(true)
+  alertThreshold Float         @default(0.8)
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  userId         String?
+  departmentId   String?
+  department     Department?   @relation("DepartmentBudgets", fields: [departmentId], references: [id])
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  user           User?         @relation(fields: [userId], references: [id])
+
+  @@index([organizationId, isActive])
+  @@index([userId, isActive])
+}
+
+model Conversation {
+  id            String        @id @default(cuid())
+  userId        String
+  title         String
+  model         String?
+  provider      String?
+  totalCost     Float         @default(0)
+  totalTokens   Int           @default(0)
+  messageCount  Int           @default(0)
+  isActive      Boolean       @default(true)
+  lastMessageAt DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  metadata      Json?
+  messages      ChatMessage[]
+  user          User          @relation(fields: [userId], references: [id])
+
+  @@index([userId, isActive])
+  @@index([userId, lastMessageAt])
+}
+
+model ChatMessage {
+  id               String       @id @default(cuid())
+  conversationId   String
+  role             String
+  content          String
+  model            String?
+  provider         String?
+  promptTokens     Int          @default(0)
+  completionTokens Int          @default(0)
+  totalTokens      Int          @default(0)
+  cost             Float        @default(0)
+  latency          Int?
+  usageLogId       String?      @unique
+  createdAt        DateTime     @default(now())
+  metadata         Json?
+  conversation     Conversation @relation(fields: [conversationId], references: [id])
+  usageLog         UsageLog?    @relation(fields: [usageLogId], references: [id])
+
+  @@index([conversationId, createdAt])
+}
+
+model AIThread {
+  id               String               @id @default(cuid())
+  userId           String
+  organizationId   String?
+  title            String
+  description      String?
+  isArchived       Boolean              @default(false)
+  isPinned         Boolean              @default(false)
+  isForwardingAllowed Boolean           @default(true)
+  tags             String[]
+  totalCost        Float                @default(0)
+  totalTokens      Int                  @default(0)
+  messageCount     Int                  @default(0)
+  averageQuality   Float                @default(0)
+  lastMessageAt    DateTime?
+  sharedWithEmails String[]
+  shareExpiry      DateTime?
+  shareId          String?              @unique
+  metadata         Json?
+  mode             ChatMode             @default(STANDARD)
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  aiAbsorberMode   Boolean              @default(false)
+  hasExternalUsers Boolean              @default(false)
+  isStarred        Boolean              @default(false)
+  threadType       ThreadType           @default(STANDARD)
+  canvas           String?
+  topic            String?
+  aiAttachments    AIAttachment[]
+  memoryEntries    AIContextMemory[]    @relation("SourceMemory")
+  messages         AIMessage[]
+  organization     Organization?        @relation(fields: [organizationId], references: [id])
+  user             User                 @relation(fields: [userId], references: [id])
+  codeChanges      CodeChange[]
+  huddle           Huddle?              @relation("HuddleThread")
+  drafts           MessageDraft[]
+  messageReceipts  MessageReceipt[]
+  analytics        ThreadAnalytics?
+  collaborators    ThreadCollaborator[]
+  context          ThreadContext?
+  presences        ThreadPresence[]
+  threadReplies    ThreadReply[]        @relation("ThreadReplies")
+  starredBy        UserStarredThread[]  @relation("StarredThreads")
+
+  @@index([userId, isArchived])
+  @@index([userId, lastMessageAt])
+  @@index([shareId])
+  @@index([organizationId])
+  @@index([userId, isPinned, lastMessageAt])
+  @@index([userId, createdAt])
+  @@index([title])
+}
+
+model ThreadSection {
+  id        String               @id @default(cuid())
+  userId    String
+  name      String
+  order     Int                  @default(0)
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
+  threads   ThreadCollaborator[]
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, name])
+  @@index([userId])
+}
+
+model AIMessage {
+  id                String                  @id @default(cuid())
+  threadId          String
+  role              MessageRole
+  content           String
+  files             Json?
+  images            Json?
+  voiceTranscript   String?
+  voiceDuration     Int?
+  selectedModel     String?
+  selectedProvider  String?
+  recommendedModel  String?
+  modelReason       String?
+  overrideReason    String?
+  wasOverridden     Boolean                 @default(false)
+  promptTokens      Int                     @default(0)
+  completionTokens  Int                     @default(0)
+  totalTokens       Int                     @default(0)
+  cost              Float                   @default(0)
+  latency           Int?
+  streamingTime     Int?
+  qualityScore      Float?
+  feedback          MessageFeedback?
+  rating            Int?
+  regenerateCount   Int                     @default(0)
+  status            MessageStatus           @default(SENT)
+  errorMessage      String?
+  retryCount        Int                     @default(0)
+  parentMessageId   String?
+  forwardedFromId   String?
+  forwardCount      Int                     @default(0)
+  isForwarded       Boolean                 @default(false)
+  usageLogId        String?                 @unique
+  editedAt          DateTime?
+  createdAt         DateTime                @default(now())
+  metadata          Json?
+  isAbsorbedMessage Boolean                 @default(false)
+  userId            String?
+  updatedAt         DateTime                @default(now()) @updatedAt
+  aiAttachments     AIAttachment[]
+  parentMessage     AIMessage?              @relation("ThreadReplies", fields: [parentMessageId], references: [id])
+  replies           AIMessage[]             @relation("ThreadReplies")
+  thread            AIThread                @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user              User?                   @relation("AIMessageAuthor", fields: [userId], references: [id])
+  feedbacks         MessageFeedbackRecord[]
+  receipts          MessageReceipt[]
+  analysis          PromptAnalysis?
+  threadReplies     ThreadReply[]           @relation("MessageReplies")
+  reactions         AIMessageReaction[]     @relation("AIMessageReactions")
+  isPinned          Boolean                 @default(false)
+  savedBy           SavedMessage[]          @relation("SavedAIMessages")
+
+  @@index([threadId, createdAt])
+  @@index([threadId, role])
+  @@index([userId])
+  @@index([status])
+  @@index([content])
+}
+
+model AIAttachment {
+  id              String           @id @default(cuid())
+  messageId       String?
+  threadId        String
+  userId          String
+  name            String
+  originalName    String
+  type            AIAttachmentType
+  mimeType        String
+  size            Int
+  url             String?
+  base64Data      String?
+  textContent     String?
+  isProcessed     Boolean          @default(false)
+  processingError String?
+  dimensions      Json?
+  duration        Int?
+  pageCount       Int?
+  deletedAt       DateTime?
+  deletedBy       String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  message         AIMessage?       @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  thread          AIThread         @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  uploader        User             @relation("UploadedAIAttachments", fields: [userId], references: [id])
+
+  @@index([threadId, createdAt])
+  @@index([threadId, type])
+  @@index([messageId])
+  @@index([userId])
+  @@index([threadId, deletedAt])
+}
+
+model MessageReceipt {
+  id          String    @id @default(cuid())
+  messageId   String
+  userId      String
+  threadId    String
+  deliveredAt DateTime?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+  message     AIMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  thread      AIThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+  @@index([userId])
+  @@index([threadId])
+}
+
+model PromptAnalysis {
+  id                   String          @id @default(cuid())
+  messageId            String          @unique
+  complexity           ComplexityLevel
+  length               Int
+  hasCode              Boolean         @default(false)
+  hasImages            Boolean         @default(false)
+  hasFiles             Boolean         @default(false)
+  language             String          @default("en")
+  contentType          ContentType
+  domain               String?
+  techStack            String[]
+  requiredFeatures     String[]
+  minContextWindow     Int             @default(4096)
+  requiredCapabilities String[]
+  estimatedTokens      Int
+  accuracyNeeded       Float
+  creativityNeeded     Float
+  speedPriority        Float
+  budgetSensitivity    Float
+  qualityThreshold     Float
+  createdAt            DateTime        @default(now())
+  message              AIMessage       @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model ModelSelection {
+  id                String   @id @default(cuid())
+  provider          String
+  model             String
+  qualityScore      Float
+  costScore         Float
+  speedScore        Float
+  capabilityScore   Float
+  totalScore        Float
+  contextWindow     Int
+  supportedFeatures String[]
+  inputCost         Float
+  outputCost        Float
+  avgLatency        Int
+  selectionReason   String
+  isRecommended     Boolean
+  isOverride        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@unique([provider, model])
+  @@index([totalScore])
+}
+
+model ModelOverride {
+  id                 String          @id @default(cuid())
+  userId             String
+  originalModel      String
+  originalProvider   String
+  overrideModel      String
+  overrideProvider   String
+  reason             String
+  promptComplexity   ComplexityLevel
+  contentType        ContentType
+  qualityImprovement Float?
+  costImpact         Float?
+  speedImpact        Float?
+  wasSuccessful      Boolean?
+  userFeedback       String?
+  createdAt          DateTime        @default(now())
+  user               User            @relation(fields: [userId], references: [id])
+
+  @@index([userId, createdAt])
+  @@index([originalModel, overrideModel])
+}
+
+model PromptPreference {
+  id                 String           @id @default(cuid())
+  userId             String           @unique
+  mode               OptimizationMode @default(BALANCED)
+  qualityWeight      Float            @default(0.4)
+  costWeight         Float            @default(0.3)
+  speedWeight        Float            @default(0.2)
+  capabilityWeight   Float            @default(0.1)
+  preferredProviders String[]
+  blacklistedModels  String[]
+  maxCostPerMessage  Float?
+  maxCostPerDay      Float?
+  maxCostPerMonth    Float?
+  minQualityScore    Float            @default(0.7)
+  autoImprove        Boolean          @default(true)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  user               User             @relation(fields: [userId], references: [id])
+}
+
+model ThreadAnalytics {
+  id                String    @id @default(cuid())
+  threadId          String    @unique
+  totalCost         Float     @default(0)
+  costByProvider    Json
+  costByModel       Json
+  savingsVsPremium  Float     @default(0)
+  totalTokens       Int       @default(0)
+  promptTokens      Int       @default(0)
+  completionTokens  Int       @default(0)
+  messageCount      Int       @default(0)
+  regenerationCount Int       @default(0)
+  averageQuality    Float     @default(0)
+  satisfactionRate  Float     @default(0)
+  overrideRate      Float     @default(0)
+  averageLatency    Int       @default(0)
+  p95Latency        Int       @default(0)
+  errorRate         Float     @default(0)
+  modelUsage        Json
+  providerUsage     Json
+  totalDuration     Int       @default(0)
+  firstMessageAt    DateTime?
+  lastMessageAt     DateTime?
+  peakHour          Int?
+  updatedAt         DateTime  @updatedAt
+  thread            AIThread  @relation(fields: [threadId], references: [id], onDelete: Cascade)
+}
+
+model SessionMetrics {
+  id              String    @id @default(cuid())
+  sessionId       String    @unique
+  userId          String
+  startedAt       DateTime  @default(now())
+  endedAt         DateTime?
+  duration        Int?
+  messageCount    Int       @default(0)
+  threadCount     Int       @default(0)
+  totalCost       Float     @default(0)
+  totalTokens     Int       @default(0)
+  modelsUsed      String[]
+  providersUsed   String[]
+  overrideCount   Int       @default(0)
+  averageQuality  Float     @default(0)
+  regenerateCount Int       @default(0)
+  createdAt       DateTime  @default(now())
+
+  @@index([userId, startedAt])
+}
+
+model MessageFeedbackRecord {
+  id          String       @id @default(cuid())
+  messageId   String
+  userId      String
+  type        FeedbackType
+  comment     String?
+  isHelpful   Boolean?
+  suggestions String?
+  createdAt   DateTime     @default(now())
+  message     AIMessage    @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id])
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+  @@index([userId])
+}
+
+model ThreadCollaborator {
+  id           String           @id @default(cuid())
+  threadId     String
+  userId       String
+  role         CollaboratorRole @default(VIEWER)
+  invitedBy    String
+  invitedAt    DateTime         @default(now())
+  acceptedAt   DateTime?
+  lastViewedAt DateTime?
+  permissions  Json?
+  sectionId    String?
+  inviter      User             @relation("InvitedCollaborators", fields: [invitedBy], references: [id])
+  section      ThreadSection?   @relation(fields: [sectionId], references: [id])
+  thread       AIThread         @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user         User             @relation(fields: [userId], references: [id])
+
+  @@unique([threadId, userId])
+  @@index([threadId])
+  @@index([userId])
+}
+
+model UserSettings {
+  id                      String   @id @default(cuid())
+  userId                  String   @unique
+  theme                   String   @default("system")
+  chatMode                ChatMode @default(STANDARD)
+  showMetrics             Boolean  @default(true)
+  showAnalysis            Boolean  @default(true)
+  compactView             Boolean  @default(false)
+  voiceEnabled            Boolean  @default(false)
+  voiceLanguage           String   @default("en-US")
+  voiceSpeed              Float    @default(1.0)
+  autoPlayResponses       Boolean  @default(false)
+  autoSaveThreads         Boolean  @default(true)
+  autoGenerateTitle       Boolean  @default(true)
+  autoRetryOnError        Boolean  @default(true)
+  maxRetries              Int      @default(3)
+  preferredProvider       String?
+  preferredModel          String?
+  alwaysShowOverride      Boolean  @default(false)
+  shareDataForImprovement Boolean  @default(false)
+  allowTelemetry          Boolean  @default(true)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+  user                    User     @relation(fields: [userId], references: [id])
+}
+
+model VoiceSession {
+  id           String      @id @default(cuid())
+  userId       String
+  threadId     String?
+  messageId    String?
+  audioUrl     String?
+  duration     Int
+  fileSize     Int?
+  mimeType     String      @default("audio/webm")
+  transcript   String?
+  language     String?
+  confidence   Float?
+  provider     String      @default("whisper")
+  status       VoiceStatus @default(RECORDING)
+  errorMessage String?
+  createdAt    DateTime    @default(now())
+  completedAt  DateTime?
+  user         User        @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([threadId])
+  @@index([status])
+}
+
+model ImageUpload {
+  id                 String           @id @default(cuid())
+  userId             String
+  messageId          String?
+  url                String
+  thumbnailUrl       String?
+  fileName           String
+  fileSize           Int
+  mimeType           String
+  width              Int?
+  height             Int?
+  status             ProcessingStatus @default(UPLOADING)
+  processingProgress Float            @default(0)
+  analysisResult     Json?
+  extractedText      String?
+  createdAt          DateTime         @default(now())
+  processedAt        DateTime?
+  user               User             @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([messageId])
+  @@index([status])
+}
+
+model ThreadPresence {
+  id             String   @id @default(cuid())
+  threadId       String
+  userId         String
+  socketId       String?
+  status         String   @default("active")
+  cursorPosition Json?
+  lastSeen       DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  thread         AIThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([threadId, userId])
+  @@index([threadId])
+  @@index([socketId])
+  @@index([threadId, status])
+}
+
+model UsageLimit {
+  id                     String        @id @default(cuid())
+  userId                 String?       @unique
+  organizationId         String?       @unique
+  dailyTokenLimit        Int?
+  monthlyTokenLimit      Int?
+  dailyCostLimit         Float?
+  monthlyCostLimit       Float?
+  concurrentThreads      Int           @default(10)
+  maxThreadMessages      Int           @default(100)
+  dailyTokensUsed        Int           @default(0)
+  monthlyTokensUsed      Int           @default(0)
+  dailyCostUsed          Float         @default(0)
+  monthlyCostUsed        Float         @default(0)
+  limitIncreaseRequested Boolean       @default(false)
+  requestedAt            DateTime?
+  requestReason          String?
+  approvedAt             DateTime?
+  approvedBy             String?
+  resetAt                DateTime?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+  organization           Organization? @relation(fields: [organizationId], references: [id])
+  user                   User?         @relation(fields: [userId], references: [id])
+}
+
+model AuditLog {
+  id             String        @id @default(cuid())
+  action         String
+  severity       String
+  userId         String?
+  targetId       String?
+  targetType     String?
+  metadata       Json?
+  ipAddress      String?
+  userAgent      String?
+  success        Boolean       @default(true)
+  errorMessage   String?
+  createdAt      DateTime      @default(now())
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  user           User?         @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([action])
+  @@index([severity])
+  @@index([createdAt])
+  @@index([targetId, targetType])
+}
+
+model Role {
+  id             String       @id @default(cuid())
+  name           String
+  description    String?
+  isSystem       Boolean      @default(false)
+  organizationId String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  permissions    Permission[] @relation("PermissionToRole")
+  users          User[]       @relation("UserRoles")
+  departments    Department[] @relation("DepartmentRoles")
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model Permission {
+  id             String       @id @default(cuid())
+  resource       String
+  action         String
+  organizationId String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  roles          Role[]       @relation("PermissionToRole")
+
+  @@unique([organizationId, resource, action])
+  @@index([organizationId])
+}
+
+model FeatureAccess {
+  id              String       @id @default(cuid())
+  feature         String       // "aioptimise", "analytics", "billing", "departments"
+  description     String?
+  organizationId  String
+  
+  // Subscription tier requirements
+  allowedTiers    String[]     @default([]) // Empty = all tiers allowed
+  minimumTier     String?      // Minimum tier required (FREE, STARTER, GROWTH, SCALE, ENTERPRISE)
+  
+  // Department restrictions
+  allowedDepts    String[]     @default([]) // Empty = all departments allowed
+  blockedDepts    String[]     @default([]) // Departments explicitly blocked
+  
+  // User restrictions
+  allowedUsers    String[]     @default([]) // Whitelist specific user IDs
+  blockedUsers    String[]     @default([]) // Blacklist specific user IDs
+  
+  // Role restrictions  
+  allowedRoles    String[]     @default([]) // Allowed system roles (ADMIN, MANAGER, etc.)
+  
+  // Payment gate
+  requiresPayment Boolean      @default(false)
+  paymentMinTier  String?      // If payment required, minimum tier
+  
+  // Feature state
+  isActive        Boolean      @default(true)
+  isPublic        Boolean      @default(false) // If true, accessible to all users
+  
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  
+  @@unique([organizationId, feature])
+  @@index([organizationId])
+  @@index([feature])
+}
+
+model AlertRule {
+  id             String        @id @default(cuid())
+  name           String
+  type           String
+  severity       String
+  status         String        @default("active")
+  threshold      Float
+  condition      String
+  timeframe      String
+  description    String?
+  channels       String[]      @default(["email"])
+  triggerCount   Int           @default(0)
+  lastTriggered  DateTime?
+  organizationId String
+  createdById    String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  activeAlerts   ActiveAlert[]
+  createdBy      User          @relation(fields: [createdById], references: [id])
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([createdById])
+}
+
+model ActiveAlert {
+  id             String       @id @default(cuid())
+  ruleId         String
+  type           String
+  severity       String
+  message        String
+  currentValue   Float
+  threshold      Float
+  acknowledged   Boolean      @default(false)
+  acknowledgedBy String?
+  acknowledgedAt DateTime?
+  escalated      Boolean      @default(false)
+  escalatedAt    DateTime?
+  resolved       Boolean      @default(false)
+  resolvedAt     DateTime?
+  organizationId String
+  triggeredAt    DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rule           AlertRule    @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([ruleId])
+  @@index([resolved, acknowledged])
+}
+
+model Thread {
+  id             String              @id @default(cuid())
+  title          String
+  userId         String
+  organizationId String?
+  mode           String              @default("focus")
+  status         String              @default("active")
+  isPinned       Boolean             @default(false)
+  metadata       Json?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  lastMessageAt  DateTime?
+  messages       Message[]
+  organization   Organization?       @relation(fields: [organizationId], references: [id])
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  participants   ThreadParticipant[]
+
+  @@index([userId])
+  @@index([organizationId])
+  @@index([status])
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id               String         @id @default(cuid())
+  threadId         String
+  userId           String?
+  role             String
+  content          String
+  model            String?
+  provider         String?
+  promptTokens     Int?
+  completionTokens Int?
+  totalTokens      Int?
+  cost             Float?
+  latency          Int?
+  attachments      Json?
+  metadata         Json?
+  feedback         String?
+  error            String?
+  status           String         @default("complete")
+  createdAt        DateTime       @default(now())
+  editedAt         DateTime?
+  thread           Thread         @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user             User?          @relation(fields: [userId], references: [id])
+  savedBy          SavedMessage[]
+
+  @@index([threadId])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([threadId, createdAt])
+}
+
+model SavedMessage {
+  id          String    @id @default(cuid())
+  userId      String
+  messageId   String?
+  savedAt     DateTime  @default(now())
+  reminderAt  DateTime?
+  note        String?
+  isCompleted Boolean   @default(false)
+  isReminderCompleted Boolean @default(false)
+  message     Message?  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aiMessageId String?
+  aiMessage   AIMessage? @relation("SavedAIMessages", fields: [aiMessageId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, messageId])
+  @@unique([userId, aiMessageId])
+  @@index([userId])
+  @@index([reminderAt])
+}
+
+model AIMessageReaction {
+  id        String    @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime  @default(now())
+  message   AIMessage @relation("AIMessageReactions", fields: [messageId], references: [id], onDelete: Cascade)
+  user      User      @relation("AIMessageReactions", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@index([userId])
+}
+
+model ThreadParticipant {
+  id         String    @id @default(cuid())
+  threadId   String
+  userId     String
+  role       String    @default("viewer")
+  joinedAt   DateTime  @default(now())
+  lastSeenAt DateTime?
+  isTyping   Boolean   @default(false)
+  thread     Thread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([threadId, userId])
+  @@index([threadId])
+  @@index([userId])
+}
+
+model Attachment {
+  id         String   @id @default(cuid())
+  messageId  String?
+  userId     String
+  filename   String
+  mimeType   String
+  size       Int
+  url        String
+  storageKey String?
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@index([messageId])
+  @@index([userId])
+}
+
+model ModelPerformance {
+  id           String   @id @default(cuid())
+  userId       String
+  model        String
+  taskType     String
+  latency      Int
+  cost         Float
+  success      Boolean
+  userRating   Int?
+  errorMessage String?
+  timestamp    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id])
+
+  @@index([userId, model])
+  @@index([userId, taskType])
+  @@index([timestamp])
+}
+
+model CostPrediction {
+  id             String        @id @default(cuid())
+  userId         String
+  organizationId String?
+  period         String
+  predictedCost  Float
+  confidence     Float
+  basedOnDays    Int
+  features       Json
+  createdAt      DateTime      @default(now())
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  user           User          @relation(fields: [userId], references: [id])
+
+  @@index([userId, period])
+  @@index([organizationId, period])
+  @@index([createdAt])
+}
+
+model ThreadContext {
+  id                 String      @id @default(cuid())
+  threadId           String      @unique
+  projectName        String?
+  projectType        ProjectType @default(GENERAL)
+  systemPrompt       String?
+  instructions       String?
+  defaultModel       String?     @default("gpt-4o-mini")
+  defaultProvider    String?     @default("openai")
+  temperature        Float?      @default(0.7)
+  maxTokens          Int?        @default(4000)
+  topP               Float?      @default(1.0)
+  contextWindow      Int?        @default(8000)
+  memoryEnabled      Boolean     @default(true)
+  memorySize         Int?        @default(50)
+  allowEditing       Boolean     @default(true)
+  requireApproval    Boolean     @default(false)
+  category           String?
+  keywords           String[]    @default([])
+  projectGoals       String?
+  expectedOutcome    String?
+  version            Int         @default(1)
+  lastEditedBy       String?
+  lastEditedAt       DateTime?
+  isTemplate         Boolean     @default(false)
+  templateName       String?
+  templateCategory   String?
+  usageCount         Int         @default(0)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  compressedContext  String?
+  compressedTokens   Int?
+  compressionCount   Int         @default(0)
+  compressionHistory Json?
+  contextMarkdown    String?
+  lastCompressedAt   DateTime?
+  originalTokens     Int?
+  lastEditor         User?       @relation("ThreadContextEditor", fields: [lastEditedBy], references: [id])
+  thread             AIThread    @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+  @@index([projectType])
+  @@index([isTemplate, templateCategory])
+  @@index([category])
+}
+
+model OrganizationSettings {
+  id                  String       @id @default(cuid())
+  organizationId      String       @unique
+  adminOverrides      Json?
+  overrideReason      String?
+  overriddenBy        String?
+  overriddenAt        DateTime?
+  recommendationId    String?
+  pendingRequests     Json?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  allowedModels       String[]     @default([])
+  defaultAutoOptimize Boolean      @default(true)
+  defaultModel        String?
+  defaultProvider     String?
+  maxCostPerMessage   Float?
+  preferredProviders  String[]     @default([])
+  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  overriddenByUser    User?        @relation("AdminOverrides", fields: [overriddenBy], references: [id])
+
+  @@index([organizationId])
+  @@index([overriddenBy])
+}
+
+model MessagingChannel {
+  id             String               @id @default(cuid())
+  name           String
+  description    String?
+  type           MessagingChannelType @default(PUBLIC)
+  organizationId String
+  createdById    String
+  isArchived     Boolean              @default(false)
+  isPinned       Boolean              @default(false)
+  isPrivate      Boolean              @default(false)
+  allowThreads   Boolean              @default(true)
+  topic          String?
+  lastMessageAt  DateTime?
+  messageCount   Int                  @default(0)
+  memberCount    Int                  @default(0)
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  members        ChannelMember[]
+  createdBy      User                 @relation("ChannelCreator", fields: [createdById], references: [id])
+  organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  messages       MessagingMessage[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@index([createdById])
+  @@index([type, isArchived])
+}
+
+model ChannelMember {
+  id                   String           @id @default(cuid())
+  channelId            String
+  userId               String
+  role                 ChannelRole      @default(MEMBER)
+  isAdmin              Boolean          @default(false)
+  isMuted              Boolean          @default(false)
+  notificationsEnabled Boolean          @default(true)
+  joinedAt             DateTime         @default(now())
+  lastReadAt           DateTime?
+  lastActiveAt         DateTime?
+  unreadCount          Int              @default(0)
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+  channel              MessagingChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user                 User             @relation("ChannelMemberships", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+  @@index([channelId])
+  @@index([userId])
+  @@index([userId, unreadCount])
+}
+
+model MessagingMessage {
+  id               String                  @id @default(cuid())
+  channelId        String?
+  senderId         String
+  recipientId      String?
+  threadId         String?
+  parentMessageId  String?
+  content          String
+  type             MessageType             @default(TEXT)
+  isEdited         Boolean                 @default(false)
+  editedAt         DateTime?
+  isDeleted        Boolean                 @default(false)
+  deletedAt        DateTime?
+  deletedBy        String?
+  attachments      Json?
+  mentions         String[]                @default([])
+  formatting       Json?
+  replyCount       Int                     @default(0)
+  lastReplyAt      DateTime?
+  reactions        Json?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  deliveryStatuses MessageDeliveryStatus[] @relation("MessageDelivery")
+  reactions_rel    MessageReaction[]
+  channel          MessagingChannel?       @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  parentMessage    MessagingMessage?       @relation("MessageReplies", fields: [parentMessageId], references: [id], onDelete: Cascade)
+  replies          MessagingMessage[]      @relation("MessageReplies")
+  recipient        User?                   @relation("ReceivedMessages", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender           User                    @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([channelId, createdAt])
+  @@index([senderId])
+  @@index([recipientId])
+  @@index([threadId])
+  @@index([parentMessageId])
+  @@index([channelId, senderId, createdAt])
+  @@index([senderId, recipientId, createdAt])
+}
+
+model MessageReaction {
+  id        String           @id @default(cuid())
+  messageId String
+  userId    String
+  emoji     String
+  createdAt DateTime         @default(now())
+  message   MessagingMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User             @relation("MessageReactions", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@index([userId])
+}
+
+model DirectMessageThread {
+  id                      String       @id @default(cuid())
+  participant1Id          String
+  participant2Id          String
+  organizationId          String
+  lastMessageAt           DateTime?
+  messageCount            Int          @default(0)
+  isArchived              Boolean      @default(false)
+  participant1Muted       Boolean      @default(false)
+  participant2Muted       Boolean      @default(false)
+  participant1UnreadCount Int          @default(0)
+  participant2UnreadCount Int          @default(0)
+  createdAt               DateTime     @default(now())
+  updatedAt               DateTime     @updatedAt
+  organization            Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  participant1            User         @relation("DMParticipant1", fields: [participant1Id], references: [id], onDelete: Cascade)
+  participant2            User         @relation("DMParticipant2", fields: [participant2Id], references: [id], onDelete: Cascade)
+
+  @@unique([participant1Id, participant2Id, organizationId])
+  @@index([organizationId])
+  @@index([participant1Id])
+  @@index([participant2Id])
+  @@index([lastMessageAt])
+}
+
+model MessageDeliveryStatus {
+  id          String           @id @default(cuid())
+  messageId   String
+  userId      String
+  status      DeliveryStatus   @default(SENT)
+  deliveredAt DateTime?
+  readAt      DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  message     MessagingMessage @relation("MessageDelivery", fields: [messageId], references: [id], onDelete: Cascade)
+  user        User             @relation("MessageDeliveries", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, userId])
+  @@index([messageId])
+  @@index([userId])
+  @@index([status])
+}
+
+model IntegrationConfig {
+  id             String       @id @default(cuid())
+  provider       String
+  config         Json
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  lastSyncAt     DateTime?
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, provider])
+  @@index([organizationId])
+}
+
+model MessageDraft {
+  id               String    @id @default(cuid())
+  userId           String
+  threadId         String?
+  content          String
+  attachments      Json?
+  selectedModel    String?
+  selectedProvider String?
+  reminderAt       DateTime?
+  isReminded       Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  thread           AIThread? @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, updatedAt])
+  @@index([userId, threadId])
+  @@index([reminderAt])
+}
+
+model AIContextMemory {
+  id               String        @id @default(cuid())
+  userId           String
+  organizationId   String?
+  sourceThreadId   String
+  relatedThreadIds String[]
+  keywords         String[]
+  topics           String[]
+  entities         String[]
+  contextSummary   String
+  memoryStrength   Float         @default(1.0)
+  lastAccessedAt   DateTime      @default(now())
+  createdAt        DateTime      @default(now())
+  organization     Organization? @relation(fields: [organizationId], references: [id])
+  sourceThread     AIThread      @relation("SourceMemory", fields: [sourceThreadId], references: [id], onDelete: Cascade)
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, memoryStrength])
+  @@index([organizationId, lastAccessedAt])
+  @@index([keywords])
+  @@index([topics])
+}
+
+model UserStarredThread {
+  id        String   @id @default(cuid())
+  userId    String
+  threadId  String
+  starredAt DateTime @default(now())
+  thread    AIThread @relation("StarredThreads", fields: [threadId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, threadId])
+  @@index([userId, starredAt])
+}
+
+model ThreadReply {
+  id          String            @id @default(cuid())
+  threadId    String
+  parentId    String?
+  userId      String
+  content     String
+  isEdited    Boolean           @default(false)
+  mentions    String[]
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  messageId   String
+  attachments ReplyAttachment[]
+  reactions   ReplyReaction[]
+  message     AIMessage         @relation("MessageReplies", fields: [messageId], references: [id], onDelete: Cascade)
+  parent      ThreadReply?      @relation("NestedReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies     ThreadReply[]     @relation("NestedReplies")
+  thread      AIThread          @relation("ThreadReplies", fields: [threadId], references: [id], onDelete: Cascade)
+  user        User              @relation("ThreadReplies", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+  @@index([messageId, createdAt])
+  @@index([userId, createdAt])
+  @@index([parentId])
+}
+
+model ReplyReaction {
+  id        String      @id @default(cuid())
+  replyId   String
+  userId    String
+  emoji     String
+  createdAt DateTime    @default(now())
+  reply     ThreadReply @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  user      User        @relation("ReplyReactions", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([replyId, userId, emoji])
+  @@index([replyId])
+  @@index([userId])
+}
+
+model ReplyAttachment {
+  id        String      @id @default(cuid())
+  replyId   String
+  type      String
+  name      String
+  url       String
+  size      Int
+  mimeType  String?
+  createdAt DateTime    @default(now())
+  reply     ThreadReply @relation(fields: [replyId], references: [id], onDelete: Cascade)
+
+  @@index([replyId])
+}
+
+model Huddle {
+  id           String              @id @default(cuid())
+  title        String
+  description  String?
+  isActive     Boolean             @default(true)
+  isLive       Boolean             @default(false)
+  isRecording  Boolean             @default(false)
+  startedAt    DateTime?
+  endedAt      DateTime?
+  createdBy    String
+  threadId     String?             @unique
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  creator      User                @relation("CreatedHuddles", fields: [createdBy], references: [id])
+  thread       AIThread?           @relation("HuddleThread", fields: [threadId], references: [id])
+  participants HuddleParticipant[]
+
+  @@index([createdBy, createdAt])
+  @@index([isActive, isLive])
+}
+
+model HuddleParticipant {
+  id        String    @id @default(cuid())
+  huddleId  String
+  userId    String
+  role      String    @default("participant")
+  isMuted   Boolean   @default(false)
+  isVideoOn Boolean   @default(true)
+  joinedAt  DateTime  @default(now())
+  leftAt    DateTime?
+  huddle    Huddle    @relation(fields: [huddleId], references: [id], onDelete: Cascade)
+  user      User      @relation("HuddleParticipants", fields: [userId], references: [id])
+
+  @@unique([huddleId, userId])
+  @@index([huddleId])
+  @@index([userId])
+}
+
+model PitchDeckAccess {
+  id           String    @id @default(cuid())
+  name         String    @unique
+  password     String
+  description  String?
+  isActive     Boolean   @default(true)
+  accessCount  Int       @default(0)
+  lastAccessed DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([name, isActive])
+}
+
+model GitHubConnection {
+  id             String             @id @default(cuid())
+  userId         String
+  githubUserId   String
+  githubUsername String
+  accessToken    String
+  refreshToken   String?
+  scopes         String[]
+  expiresAt      DateTime?
+  isActive       Boolean            @default(true)
+  lastSyncAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositories   GitHubRepository[]
+
+  @@unique([userId, githubUserId])
+  @@index([userId, isActive])
+  @@index([githubUsername])
+}
+
+model GitHubRepository {
+  id            String               @id @default(cuid())
+  connectionId  String
+  repoId        String
+  fullName      String
+  defaultBranch String
+  isPrivate     Boolean
+  permissions   Json
+  lastSyncAt    DateTime?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  reviews       AICodeReview[]
+  commits       CodeCommit[]
+  files         CodeFile[]
+  metrics       CodeQualityMetrics[]
+  branches      GitHubBranch[]
+  connection    GitHubConnection     @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  technicalDebt TechnicalDebt[]
+
+  @@unique([connectionId, repoId])
+  @@index([connectionId])
+  @@index([fullName])
+}
+
+model GitHubBranch {
+  id           String           @id @default(cuid())
+  repositoryId String
+  name         String
+  sha          String
+  isProtected  Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  repository   GitHubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, name])
+  @@index([repositoryId])
+}
+
+model CodeFile {
+  id             String           @id @default(cuid())
+  repositoryId   String
+  branchName     String
+  path           String
+  content        String
+  sha            String
+  size           Int
+  language       String
+  lastModifiedAt DateTime
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  changes        CodeChange[]
+  repository     GitHubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, branchName, path])
+  @@index([repositoryId, branchName])
+  @@index([language])
+}
+
+model CodeChange {
+  id          String     @id @default(cuid())
+  fileId      String
+  userId      String
+  threadId    String?
+  type        ChangeType
+  oldContent  String?
+  newContent  String
+  diff        String
+  aiSuggested Boolean    @default(false)
+  aiProvider  String?
+  aiModel     String?
+  createdAt   DateTime   @default(now())
+  file        CodeFile   @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  thread      AIThread?  @relation(fields: [threadId], references: [id])
+  user        User       @relation(fields: [userId], references: [id])
+
+  @@index([fileId])
+  @@index([userId])
+  @@index([threadId])
+  @@index([createdAt])
+}
+
+model CodeCommit {
+  id           String           @id @default(cuid())
+  repositoryId String
+  sha          String
+  message      String
+  authorId     String
+  branchName   String
+  filesChanged Int
+  additions    Int
+  deletions    Int
+  aiGenerated  Boolean          @default(false)
+  aiProvider   String?
+  createdAt    DateTime         @default(now())
+  reviews      AICodeReview[]
+  author       User             @relation(fields: [authorId], references: [id])
+  repository   GitHubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@unique([repositoryId, sha])
+  @@index([repositoryId, branchName])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+model AICodeReview {
+  id             String               @id @default(cuid())
+  commitId       String
+  repositoryId   String
+  reviewerId     String
+  status         ReviewStatus
+  overallScore   Float
+  recommendation ReviewRecommendation
+  aiProvider     String
+  aiModel        String
+  tokensUsed     Int
+  cost           Float
+  createdAt      DateTime             @default(now())
+  completedAt    DateTime?
+  commit         CodeCommit           @relation(fields: [commitId], references: [id], onDelete: Cascade)
+  repository     GitHubRepository     @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  reviewer       User                 @relation(fields: [reviewerId], references: [id])
+  findings       CodeReviewFinding[]
+
+  @@index([commitId])
+  @@index([repositoryId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+model CodeReviewFinding {
+  id               String          @id @default(cuid())
+  reviewId         String
+  severity         FindingSeverity
+  category         FindingCategory
+  file             String
+  line             Int
+  column           Int
+  message          String
+  description      String
+  suggestion       String?
+  autoFixAvailable Boolean         @default(false)
+  autoFixCode      String?
+  references       String[]
+  status           String          @default("OPEN")
+  createdAt        DateTime        @default(now())
+  review           AICodeReview    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+  @@index([severity])
+  @@index([status])
+}
+
+model CodeQualityMetrics {
+  id                   String           @id @default(cuid())
+  repositoryId         String
+  branchName           String
+  cyclomaticComplexity Float
+  cognitiveComplexity  Float
+  linesOfCode          Int
+  technicalDebt        Float
+  maintainabilityIndex Float
+  codeSmells           Int
+  codeViolations       Int
+  testCoverage         Float
+  testCount            Int
+  passingTests         Int
+  failingTests         Int
+  vulnerabilities      Json
+  outdatedDependencies Int
+  securityIssues       Int
+  licenseIssues        Int
+  measuredAt           DateTime         @default(now())
+  repository           GitHubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@index([repositoryId, measuredAt])
+  @@index([branchName])
+}
+
+model TechnicalDebt {
+  id             String           @id @default(cuid())
+  repositoryId   String
+  type           DebtType
+  severity       FindingSeverity
+  file           String
+  line           Int
+  description    String
+  estimatedHours Float
+  detectedBy     String
+  detectedAt     DateTime         @default(now())
+  status         DebtStatus
+  assignedTo     String?
+  resolvedAt     DateTime?
+  assignee       User?            @relation(fields: [assignedTo], references: [id])
+  repository     GitHubRepository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+
+  @@index([repositoryId, status])
+  @@index([assignedTo])
+  @@index([severity])
+}
+
+model Co2Benchmark {
+  id               String   @id @default(cuid())
+  provider         String
+  model            String
+  energyPerMToken  Float
+  carbonIntensity  Float
+  dataCenter       String
+  pueRating        Float
+  renewablePercent Float
+  lastUpdated      DateTime @updatedAt
+  source           String?
+
+  @@unique([provider, model, dataCenter])
+  @@index([provider, model])
+}
+
+model Co2Analytics {
+  id                     String   @id @default(cuid())
+  entityType             String
+  entityId               String
+  period                 String
+  date                   DateTime
+  totalCo2Grams          Float    @default(0)
+  totalEnergyKwh         Float    @default(0)
+  co2SavedGrams          Float    @default(0)
+  queryCount             Int      @default(0)
+  tokenCount             Int      @default(0)
+  providerBreakdown      Json?
+  equivalentTrees        Float?
+  equivalentKmDriving    Float?
+  equivalentPhoneCharges Int?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@unique([entityType, entityId, period, date])
+  @@index([entityType, entityId, date])
+}
+
+model Co2Achievement {
+  id          String   @id @default(cuid())
+  userId      String
+  badgeType   String
+  badgeName   String
+  description String
+  icon        String
+  earnedAt    DateTime @default(now())
+  metadata    Json?
+
+  @@unique([userId, badgeType])
+  @@index([userId, earnedAt])
+}
+
+model SubscriptionChange {
+  id             String            @id @default(cuid())
+  organizationId String
+  fromTier       SubscriptionTier?
+  toTier         SubscriptionTier
+  changeType     String
+  changedBy      String?
+  changeDate     DateTime          @default(now())
+  reason         String?
+  mrr            Float?
+  organization   Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, changeDate])
+  @@index([changeDate])
+}
+
+model RevenueSnapshot {
+  id                String   @id @default(cuid())
+  date              DateTime @unique
+  totalOrgs         Int
+  activeOrgs        Int
+  freeOrgs          Int
+  starterOrgs       Int
+  growthOrgs        Int
+  scaleOrgs         Int
+  enterpriseOrgs    Int
+  mrr               Float
+  arr               Float
+  totalUsers        Int
+  newOrgsCount      Int
+  churnedOrgs       Int
+  avgRevenuePerOrg  Float?
+  avgRevenuePerUser Float?
+  mrrGrowthPercent  Float?
+  createdAt         DateTime @default(now())
+
+  @@index([date])
+}
+
+model ProviderCostSnapshot {
+  id                String   @id @default(cuid())
+  date              DateTime
+  provider          String
+  totalCost         Float
+  totalTokens       BigInt
+  requestCount      Int
+  uniqueOrgs        Int
+  topModel          String?
+  avgCostPerRequest Float?
+  createdAt         DateTime @default(now())
+
+  @@unique([date, provider])
+  @@index([date])
+  @@index([provider])
+}
+
+model IntegrationCategory {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  slug         String        @unique
+  description  String?
+  icon         String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  integrations Integration[]
+}
+
+model Integration {
+  id                String               @id @default(cuid())
+  name              String
+  slug              String               @unique
+  description       String
+  logoUrl           String?
+  website           String?
+  isVerified        Boolean              @default(false)
+  isPublic          Boolean              @default(false)
+  developerId       String
+  categoryId        String?
+  clientId          String               @unique @default(cuid())
+  clientSecret      String
+  redirectUris      String[]
+  scopes            String[]
+  webhookUrl        String?
+  webhookSecret     String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  toolUrl           String?
+  tools             Json?
+  category          IntegrationCategory? @relation(fields: [categoryId], references: [id])
+  developer         User                 @relation("CreatedIntegrations", fields: [developerId], references: [id])
+  installs          IntegrationInstall[]
+  oauthCodes        OAuthCode[]
+  webhookDeliveries WebhookDelivery[]
+
+  @@index([developerId])
+  @@index([categoryId])
+  @@index([isPublic, isVerified])
+}
+
+model IntegrationInstall {
+  id             String       @id @default(cuid())
+  integrationId  String
+  organizationId String
+  installedById  String
+  accessToken    String?
+  refreshToken   String?
+  expiresAt      DateTime?
+  tokenType      String?
+  scope          String?
+  settings       Json?
+  isEnabled      Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  installedBy    User         @relation(fields: [installedById], references: [id])
+  integration    Integration  @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, integrationId])
+  @@index([integrationId])
+  @@index([organizationId])
+}
+
+model OAuthCode {
+  code        String      @id @unique
+  clientId    String
+  userId      String
+  redirectUri String
+  expiresAt   DateTime
+  createdAt   DateTime    @default(now())
+  scopes      String[]
+  integration Integration @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([clientId])
+  @@index([userId])
+}
+
+model WebhookDelivery {
+  id             String      @id @default(cuid())
+  integrationId  String
+  event          String
+  url            String
+  payload        Json
+  status         Int
+  success        Boolean
+  requestHeaders Json?
+  responseBody   String?
+  durationMs     Int
+  createdAt      DateTime    @default(now())
+  integration    Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@index([integrationId])
+  @@index([createdAt])
+}
+
+model Backup {
+  id             String       @id @default(cuid())
+  organizationId String
+  status         String
+  url            String?
+  size           Int?
+  createdAt      DateTime     @default(now())
+  completedAt    DateTime?
+  expiresAt      DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId])
+}
+
+model ExportRequest {
+  id             String       @id @default(cuid())
+  organizationId String
+  userId         String
+  status         String
+  format         String
+  url            String?
+  createdAt      DateTime     @default(now())
+  completedAt    DateTime?
+  expiresAt      DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  user           User         @relation(fields: [userId], references: [id])
+
+  @@index([organizationId])
+  @@index([userId])
+}
+
+model RetentionPolicy {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  messagesDays   Int          @default(365)
+  logsDays       Int          @default(90)
+  backupsDays    Int          @default(30)
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id])
+}
+
+model OptimizationConfig {
+  id                       String       @id @default(cuid())
+  organizationId           String       @unique
+  smartRoutingEnabled      Boolean      @default(false)
+  complexityThreshold      Int          @default(50)
+  preferredCostProvider    String?
+  preferredQualityProvider String?
+  cachingEnabled           Boolean      @default(false)
+  cacheTTLSeconds          Int          @default(3600)
+  maxCacheSize             Int          @default(1000)
+  tokenOptimizationEnabled Boolean      @default(false)
+  maxPromptTokens          Int          @default(4000)
+  compressResponses        Boolean      @default(false)
+  preferredProviders       String[]     @default([])
+  blacklistedModels        String[]     @default([])
+  qualityWeight            Float        @default(0.4)
+  costWeight               Float        @default(0.3)
+  speedWeight              Float        @default(0.2)
+  capabilityWeight         Float        @default(0.1)
+  autoOptimizeEnabled      Boolean      @default(true)
+  createdAt                DateTime     @default(now())
+  updatedAt                DateTime     @updatedAt
+  organization             Organization @relation(fields: [organizationId], references: [id])
+}
+
+model OptimizationStrategy {
+  id               String       @id @default(cuid())
+  organizationId   String
+  strategyType     String
+  name             String
+  description      String?
+  isEnabled        Boolean      @default(false)
+  implementedAt    DateTime?
+  implementedBy    String?
+  config           Json?
+  estimatedSavings Float?
+  actualSavings    Float?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  organization     Organization @relation(fields: [organizationId], references: [id])
+
+  @@unique([organizationId, strategyType])
+  @@index([organizationId, isEnabled])
+}
+
+enum ApiKeyType {
+  STANDARD
+  ADMIN
+  USAGE_TRACKING
+}
+
+enum UserRole {
+  ADMIN
+  MANAGER
+  USER
+  VIEWER
+  SUPER_ADMIN
+}
+
+enum SubscriptionTier {
+  FREE
+  STARTER
+  GROWTH
+  SCALE
+  ENTERPRISE
+}
+
+enum AlertType {
+  SPEND_THRESHOLD
+  USAGE_SPIKE
+  RATE_LIMIT
+  ERROR_RATE
+}
+
+enum NotificationType {
+  COST_THRESHOLD_WARNING
+  COST_THRESHOLD_CRITICAL
+  COST_THRESHOLD_EXCEEDED
+  DAILY_COST_SPIKE
+  UNUSUAL_SPENDING_PATTERN
+  API_RATE_LIMIT_WARNING
+  API_RATE_LIMIT_EXCEEDED
+  USAGE_QUOTA_WARNING
+  USAGE_QUOTA_EXCEEDED
+  MODEL_DEPRECATION
+  API_KEY_EXPIRING
+  API_KEY_EXPIRED
+  PROVIDER_OUTAGE
+  INTEGRATION_FAILURE
+  PAYMENT_FAILED
+  SUBSCRIPTION_EXPIRING
+  NEW_TEAM_MEMBER
+  MEMBER_EXCEEDED_LIMIT
+  SUSPICIOUS_ACTIVITY
+  WEEKLY_COST_REPORT
+  MONTHLY_COST_REPORT
+  OPTIMIZATION_RECOMMENDATIONS
+}
+
+enum ChannelType {
+  EMAIL
+  SMS
+  SLACK
+  TEAMS
+  WEBHOOK
+  IN_APP
+  PUSH
+  PAGERDUTY
+}
+
+enum NotificationStatus {
+  PENDING
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  CANCELLED
+  EXPIRED
+}
+
+enum NotificationPriority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum BudgetPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+enum AIAttachmentType {
+  IMAGE
+  DOCUMENT
+  AUDIO
+  VIDEO
+  CODE
+  OTHER
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+  FUNCTION
+}
+
+enum MessageFeedback {
+  POSITIVE
+  NEGATIVE
+  NEUTRAL
+}
+
+enum ComplexityLevel {
+  SIMPLE
+  MODERATE
+  COMPLEX
+  EXPERT
+}
+
+enum ContentType {
+  GENERAL
+  CODE
+  CREATIVE
+  ANALYSIS
+  RESEARCH
+  TRANSLATION
+  SUMMARIZATION
+  CONVERSATION
+}
+
+enum OptimizationMode {
+  QUALITY
+  BALANCED
+  BUDGET
+  SPEED
+  CUSTOM
+}
+
+enum MessageStatus {
+  SENDING
+  SENT
+  PROCESSING
+  STREAMING
+  COMPLETED
+  FAILED
+  CANCELLED
+  DELIVERED
+}
+
+enum FeedbackType {
+  THUMBS_UP
+  THUMBS_DOWN
+  REPORT
+  SUGGESTION
+}
+
+enum CollaboratorRole {
+  VIEWER
+  COMMENTER
+  EDITOR
+  ADMIN
+}
+
+enum ChatMode {
+  STANDARD
+  FOCUS
+  CODING
+  RESEARCH
+  CREATIVE
+  CUSTOM
+}
+
+enum ThreadType {
+  STANDARD
+  DIRECT
+  CHANNEL
+  HUDDLE
+  EXTERNAL
+  PROJECT
+}
+
+enum VoiceStatus {
+  RECORDING
+  PROCESSING
+  TRANSCRIBING
+  COMPLETED
+  FAILED
+}
+
+enum ProcessingStatus {
+  UPLOADING
+  PROCESSING
+  ANALYZING
+  COMPLETED
+  FAILED
+}
+
+enum ProjectType {
+  GENERAL
+  DEVELOPMENT
+  RESEARCH
+  CONTENT_CREATION
+  ANALYSIS
+  BRAINSTORMING
+  SUPPORT
+  TRAINING
+  CUSTOM
+  ASSETWORKS_AI
+}
+
+enum MessagingChannelType {
+  PUBLIC
+  PRIVATE
+  DIRECT
+  ANNOUNCEMENT
+}
+
+enum ChannelRole {
+  OWNER
+  ADMIN
+  MEMBER
+  GUEST
+}
+
+enum MessageType {
+  TEXT
+  FILE
+  IMAGE
+  VIDEO
+  AUDIO
+  SYSTEM
+  NOTIFICATION
+}
+
+enum DeliveryStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum ChangeType {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+enum ReviewStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+}
+
+enum ReviewRecommendation {
+  APPROVE
+  REQUEST_CHANGES
+  REJECT
+}
+
+enum FindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+enum FindingCategory {
+  BUG
+  SECURITY
+  PERFORMANCE
+  STYLE
+  BEST_PRACTICE
+  DOCUMENTATION
+}
+
+enum DebtType {
+  CODE_SMELL
+  TODO
+  HACK
+  DEPRECATED
+  COMPLEXITY
+  DUPLICATION
+}
+
+enum DebtStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  WONT_FIX
+}
+
+// Page Visibility Control - Super Admin feature
+model PageVisibility {
+  id            String   @id @default(cuid())
+  route         String   @unique // URL path like "/reports" or "/analytics"
+  title         String?  // Display name for the page
+  enabled       Boolean  @default(true) // Whether page is accessible
+  requiresAuth  Boolean  @default(true) // true = logged in users only, false = public
+  reason        String?  // Why disabled (maintenance, deprecated, etc.)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdBy     String?  // Super admin email who created/modified this
+
+  @@index([enabled])
+  @@index([route])
+}

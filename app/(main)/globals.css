@@ -1,0 +1,393 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 262.1 83.3% 57.8%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 262.1 83.3% 57.8%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 262.1 83.3% 57.8%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 262.1 83.3% 57.8%;
+
+    /* Extended Design System */
+    --surface-0: 222.2 84% 4.9%;
+    --surface-1: 217.2 32.6% 17.5%;
+    --surface-2: 217.2 32.6% 25%;
+    --subtle: 217.2 32.6% 20%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Tab hover states */
+[role="tab"]:hover:not([aria-selected="true"]) {
+  @apply bg-gray-800/30 text-gray-300;
+}
+
+/* Dialog and Modal buttons */
+[role="dialog"] button:hover,
+[aria-modal="true"] button:hover {
+  @apply bg-gray-800/50 text-white;
+}
+
+/* Tooltip triggers */
+[data-radix-tooltip-trigger]:hover {
+  @apply bg-gray-800/50;
+}
+
+/* Accordion triggers */
+[data-radix-accordion-trigger]:hover {
+  @apply bg-gray-800/30;
+}
+
+/* Toggle and Switch components */
+[role="switch"]:hover,
+[data-state="checked"]:hover,
+[data-state="unchecked"]:hover {
+  @apply bg-gray-700/50;
+}
+
+/* Breadcrumb links */
+nav[aria-label="breadcrumb"] a:hover,
+nav[aria-label="breadcrumb"] button:hover {
+  @apply bg-gray-800/30 text-white;
+}
+
+/* Pagination buttons */
+[aria-label*="pagination"] button:hover,
+[aria-label*="page"] button:hover {
+  @apply bg-gray-800/50 text-white;
+}
+
+/* Card hover states */
+[class*="card"]:hover:has(button),
+[class*="card"]:hover:has([role="button"]) {
+  @apply bg-gray-900/60;
+}
+
+/* ========================================== */
+/* AIOPTIMISE MINIMAL DARK THEME FIXES */
+/* ========================================== */
+
+/* Fix small text-xs badges/pills - Theme Aware */
+/* These rules have been moved to component-level inline styles to avoid conflicts */
+
+/* Ensure buttons keep their intended styles */
+button.text-white,
+button span,
+[role="button"] span {
+  /* Keep original button text colors */
+  color: inherit;
+}
+
+
+/* Theme-aware hover states */
+/* Dark mode hover states */
+.dark button:hover:not(.rounded-full),
+.dark [role="button"]:hover:not(.rounded-full),
+.dark [role="menuitem"]:hover,
+.dark [role="option"]:hover,
+.dark [tabindex]:hover:not(input):not(textarea),
+[data-theme="dark"] button:hover:not(.rounded-full),
+[data-theme="dark"] [role="button"]:hover:not(.rounded-full),
+[data-theme="dark"] [role="menuitem"]:hover,
+[data-theme="dark"] [role="option"]:hover {
+  background-color: rgb(31 41 55 / 0.5);
+  /* gray-800/50 */
+  color: rgb(243 244 246);
+  /* gray-100 */
+}
+
+/* Light mode hover states */
+.light button:hover:not(.rounded-full),
+.light [role="button"]:hover:not(.rounded-full),
+.light [role="menuitem"]:hover,
+.light [role="option"]:hover,
+.light [tabindex]:hover:not(input):not(textarea),
+[data-theme="light"] button:hover:not(.rounded-full),
+[data-theme="light"] [role="button"]:hover:not(.rounded-full),
+[data-theme="light"] [role="menuitem"]:hover,
+[data-theme="light"] [role="option"]:hover {
+  background-color: rgb(243 244 246 / 0.5);
+  /* gray-100/50 */
+  color: rgb(17 24 39);
+  /* gray-900 */
+}
+
+/* Default dark theme for body with dark class */
+body.dark button:hover:not(.rounded-full),
+body.dark [role="menuitem"]:hover,
+body.dark [role="option"]:hover {
+  background-color: rgb(31 41 55 / 0.5) !important;
+  color: white !important;
+}
+
+/* Default light theme for body without dark class - DISABLED for AIOptimise */
+/* body:not(.dark) button:hover:not(.rounded-full),
+  body:not(.dark) [role="menuitem"]:hover,
+  body:not(.dark) [role="option"]:hover {
+    background-color: rgb(229 231 235) !important;
+    color: rgb(17 24 39) !important;
+  } */
+
+/* Exception for gradient buttons */
+body:not(.dark) button[class*="gradient"]:hover,
+body:not(.dark) button[class*="from-"]:hover,
+body:not(.dark) button[class*="to-"]:hover,
+body:not(.dark) .bg-purple-600:hover,
+body:not(.dark) .bg-red-600:hover {
+  color: white !important;
+}
+
+/* ========================================== */
+/* ENTERPRISE UI POLISH - Phase 3 */
+/* ========================================== */
+
+/* SAFETY VALVE: Ensure body is clickable if no dialog is open */
+/* This prevents the "frozen UI" state if Radix JS fails to clean up */
+body:not([style*="pointer-events: none"]):not([data-scroll-locked]) {
+  pointer-events: auto !important;
+}
+
+/* Fallback: If body has pointer-events: none BUT no dialog is present, force auto (requires JS to remove attributes usually, but this helps in some edge cases) */
+body:not(:has([role="dialog"])):not(:has([role="alertdialog"])):not(:has([data-state="open"])) {
+  pointer-events: auto !important;
+}
+
+/* Global smooth transitions */
+* {
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+button,
+[role="button"],
+[role="menuitem"],
+[role="option"],
+a,
+input,
+textarea,
+select {
+  transition: all 200ms ease-out;
+}
+
+/* Enhanced focus ring for accessibility */
+*:focus-visible {
+  outline: 2px solid rgb(99 102 241 / 0.5);
+  /* indigo-500/50 */
+  outline-offset: 2px;
+}
+
+/* Remove default focus outline */
+*:focus {
+  outline: none;
+}
+
+/* Subtle button press effect */
+button:active:not(:disabled),
+[role="button"]:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Elevated card hover effect */
+.card-elevated {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.card-elevated:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px -5px rgb(0 0 0 / 0.3);
+}
+
+/* Shimmer animation for loading states */
+@keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.animate-shimmer {
+  animation: shimmer 1.5s infinite;
+}
+
+/* Subtle pulse for live indicators */
+@keyframes subtle-pulse {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.animate-subtle-pulse {
+  animation: subtle-pulse 2s ease-in-out infinite;
+}
+
+/* Enterprise input styling */
+.input-enterprise {
+  @apply bg-gray-900/50 border-gray-700 text-white placeholder-gray-500;
+  @apply focus:border-indigo-500/50 focus:ring-2 focus:ring-indigo-500/20;
+  @apply transition-all duration-200;
+}
+
+.input-enterprise:hover:not(:focus):not(:disabled) {
+  border-color: hsl(var(--subtle));
+}
+
+/* Smooth dropdown menus */
+[data-radix-dropdown-menu-content],
+[data-radix-select-content],
+[data-radix-popover-content] {
+  animation: fadeInScale 150ms ease-out;
+}
+
+@keyframes fadeInScale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Premium badge styles */
+.badge-enterprise {
+  @apply px-2 py-0.5 text-xs font-medium rounded-full;
+  @apply bg-surface-2/50 border text-gray-300;
+  border-color: hsl(var(--subtle));
+  @apply transition-colors duration-200;
+}
+
+.badge-enterprise:hover {
+  @apply text-gray-200;
+  border-color: hsl(var(--subtle));
+}
+
+/* Status dot animation */
+.status-dot-live {
+  @apply w-2 h-2 rounded-full bg-green-500 animate-pulse;
+  box-shadow: 0 0 6px rgb(34 197 94 / 0.5);
+}
+
+/* Improved sidebar section transitions */
+.sidebar-section-content {
+  transition: max-height 200ms ease-out, opacity 150ms ease-out;
+}
+
+/* Cleaner dividers */
+.divider-subtle {
+  border-color: hsl(var(--subtle));
+}
+
+/* Section header styles */
+.section-header-enterprise {
+  @apply text-[10px] font-semibold text-gray-500 uppercase tracking-wider px-2 py-1;
+}
+
+/* Better modal overlays */
+[role="dialog"] {
+  animation: fadeIn 150ms ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Tooltip styling */
+[data-radix-tooltip-content] {
+  @apply bg-gray-900 text-gray-200 text-xs px-2 py-1 rounded-sm shadow-lg border border-gray-700;
+  animation: tooltipIn 100ms ease-out;
+}
+
+@keyframes tooltipIn {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

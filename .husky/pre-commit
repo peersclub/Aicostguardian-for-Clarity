@@ -1,0 +1,17 @@
+# Run tests for staged files
+echo "🧪 Running tests for staged files..."
+
+# Get staged test files and source files
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(ts|tsx|js|jsx)$' | tr '\n' ' ')
+
+if [ -n "$STAGED_FILES" ]; then
+  npm test -- --bail --findRelatedTests --passWithNoTests $STAGED_FILES
+
+  # Check if tests passed
+  if [ $? -ne 0 ]; then
+    echo "❌ Tests failed. Please fix the issues before committing."
+    exit 1
+  fi
+fi
+
+echo "✅ Tests passed!"
